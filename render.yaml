@@ -10,7 +10,8 @@ services:
   - type: web
     name: attendance-web
     runtime: python
-    plan: free            # free instances sleep when idle; opportunistic reconciliation keeps data correct
+    region: singapore     # same region as the Neon database (ap-southeast-1); cannot be changed later
+    plan: free           # free instances sleep when idle; opportunistic reconciliation keeps data correct
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
     startCommand: python manage.py migrate --noinput && gunicorn config.wsgi:application -c gunicorn.conf.py
     healthCheckPath: /healthz/
