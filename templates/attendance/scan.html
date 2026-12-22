@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Scan QR{% endblock %}
+{% block content %}
+<div class="mx-auto text-center" style="max-width:520px">
+  <h1 class="h5">Scan the classroom QR code</h1>
+  <p class="small text-muted" id="hint">Point your camera at the QR code on the classroom screen.</p>
+  <video id="cam" playsinline muted class="w-100 rounded bg-dark" style="max-height:60vh" hidden></video>
+  <div id="fallback" class="alert alert-info text-start small" hidden>
+    Your browser cannot scan inside the page. Open your phone's <strong>camera app</strong> and point it at the QR code –
+    it opens the check-in page directly. Stay logged in on this browser.
+  </div>
+  <button id="start" class="btn btn-brand mt-2">Start camera</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const video = document.getElementById("cam"), btn = document.getElementById("start");
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+    document.getElementById("fallback").hidden = false; btn.hidden = true; return;
+  }
+  btn.addEventListener("click", async function () {
+    btn.hidden = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      video.srcObject = stream; video.hidden = false; await video.play();
+      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      const tick = async function () {
+        try {
+          const codes = await detector.detect(video);
+          if (codes.length) {
+            const url = new URL(codes[0].rawValue, location.href);
+            if (url.origin === location.origin && url.pathname.indexOf("/attendance/q/") === 0) {
+              stream.getTracks().forEach(function (t) { t.stop(); });
+              location.href = url.href; return;
+            }
+            document.getElementById("hint").textContent = "That is not an attendance QR code.";
+          }
+        } catch (e) { /* keep scanning */ }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) {
+      document.getElementById("fallback").hidden = false;
+    }
+  });
+})();
+</script>
+{% endblock %}

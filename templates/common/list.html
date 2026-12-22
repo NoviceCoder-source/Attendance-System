@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <h1 class="h4 mb-0">{{ title }}</h1>
+  <div class="d-flex gap-2">
+    {% block list_actions %}{% endblock %}
+    {% if create_url %}<a class="btn btn-brand" href="{{ create_url }}">+ New</a>{% endif %}
+  </div>
+</div>
+{% block filters %}
+{% if searchable %}
+<form class="mb-3" method="get"><div class="input-group" style="max-width:420px">
+  <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Search…" aria-label="Search">
+  <button class="btn btn-outline-secondary">Search</button></div></form>
+{% endif %}
+{% endblock %}
+<div class="card border-0 shadow-sm"><div class="table-responsive">
+<table class="table table-hover table-sm mb-0">
+  <thead class="table-light"><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>{% for cell in row.cells %}<td>{% if forloop.first and row.link %}<a href="{{ row.link }}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div></div>
+{% include "common/_pagination.html" with p=page_obj %}
+{% endblock %}

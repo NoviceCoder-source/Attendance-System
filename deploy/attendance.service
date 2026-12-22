@@ -1,0 +1,15 @@
+# /etc/systemd/system/attendance.service
+[Unit]
+Description=Attendance (Gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=attendance
+Group=www-data
+WorkingDirectory=/srv/attendance
+EnvironmentFile=/srv/attendance/.env
+ExecStart=/srv/attendance/.venv/bin/gunicorn config.wsgi:application -c gunicorn.conf.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

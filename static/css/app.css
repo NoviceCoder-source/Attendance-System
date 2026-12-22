@@ -1,0 +1,22 @@
+/* Small custom layer on top of Bootstrap 5. Brand colours come from CSS variables set per tenant. */
+:root { --brand: #1f4e79; --brand-2: #f2a900; }
+body { background: #f5f7fa; }
+.navbar-brand img { max-height: 32px; }
+.bg-brand { background: var(--brand) !important; }
+.text-brand { color: var(--brand) !important; }
+.btn-brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-brand:hover, .btn-brand:focus { filter: brightness(.9); color: #fff; background: var(--brand); }
+.border-brand { border-color: var(--brand) !important; }
+.stat-card .value { font-size: 1.8rem; font-weight: 600; line-height: 1.1; }
+.stat-card .label { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; }
+.table-sm td, .table-sm th { vertical-align: middle; }
+.session-card { border-left: 4px solid var(--brand); }
+.state-open { border-left-color: #198754; }
+.state-checkout { border-left-color: #fd7e14; }
+.state-cancelled { border-left-color: #adb5bd; opacity: .75; }
+.qr-box svg { width: 100%; height: auto; max-width: 70vh; background: #fff; }
+.display-page { background: #fff; min-height: 100vh; }
+.login-wrap { max-width: 420px; }
+.chart-box { position: relative; height: 260px; }
+.cal-day { min-height: 120px; }
+@media (max-width: 576px) { .stat-card .value { font-size: 1.4rem; } }

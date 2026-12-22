@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ center.name }} · Attendance QR</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="{% static 'css/app.css' %}" rel="stylesheet">
+<style>:root { --brand: {{ tenant.primary_color }}; }</style></head>
+<body class="display-page">
+<div class="container-fluid py-3">
+  <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+    <div class="d-flex align-items-center gap-3">{% if tenant.logo %}<img src="{{ tenant.logo.url }}" alt="" style="max-height:48px">{% endif %}
+      <div><div class="h4 mb-0 text-brand">{{ tenant.name }}</div><div class="text-muted">{{ center.name }}</div></div></div>
+    <div class="text-end"><div class="h3 mb-0" id="clock">--:--</div><div class="small text-muted">QR refreshes every {{ rotation }} s</div></div>
+  </div>
+  <div id="items" class="row justify-content-center g-4"></div>
+  <div id="idle" class="text-center text-muted mt-5" hidden><div class="display-6">No session open for check-in</div><div id="next" class="h5 mt-3"></div></div>
+  <div id="offline" class="alert alert-warning mt-3" hidden>Connection lost – retrying…</div>
+</div>
+<script>
+(function () {
+  const feed = "{% url 'attendance:display_feed' center.display_key %}";
+  const items = document.getElementById("items"), idle = document.getElementById("idle");
+  async function refresh() {
+    let wait = 10;
+    try {
+      const res = await fetch(feed, { cache: "no-store" });
+      const data = await res.json();
+      document.getElementById("offline").hidden = true;
+      document.getElementById("clock").textContent = data.server_time.slice(0, 5);
+      items.innerHTML = "";
+      data.items.forEach(function (it) {
+        const col = document.createElement("div");
+        col.className = data.items.length > 1 ? "col-lg-6 text-center" : "col-lg-8 text-center";
+        const title = document.createElement("div"); title.className = "h3"; title.textContent = it.name;
+        const time = document.createElement("div"); time.className = "text-muted mb-2"; time.textContent = it.start + " – " + it.end + " · Scan to check in";
+        const qr = document.createElement("div"); qr.className = "qr-box mx-auto"; qr.innerHTML = it.svg; /* server-generated SVG */
+        col.append(title, time, qr); items.appendChild(col);
+      });
+      idle.hidden = data.items.length > 0;
+      document.getElementById("next").textContent = data.next ? ("Next: " + data.next.name + " – check-in opens " + data.next.opens) : "";
+      wait = data.items.length ? Math.max(1, data.refresh_in) : 30;
+    } catch (e) {
+      document.getElementById("offline").hidden = false;
+    }
+    setTimeout(refresh, wait * 1000 + 200);
+  }
+  refresh();
+})();
+</script>
+</body></html>

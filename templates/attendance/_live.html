@@ -1,0 +1,6 @@
+{% load ui %}
+<div class="d-flex gap-3 small mb-1"><span><strong>{{ counts.checked_in }}</strong> / {{ counts.eligible }} checked in</span>{% if counts.flagged %}<span class="text-danger">⚑ {{ counts.flagged }} flagged</span>{% endif %}</div>
+<details><summary class="small text-muted">Roster</summary>
+<table class="table table-sm small mb-0"><tbody>
+{% for e, a in rows %}<tr><td>{{ e.student.full_name }}</td><td class="text-muted">{{ e.batch.code }}</td><td>{% if a %}{{ a.status|status_badge:a.get_status_display }} {{ a.check_in_at|time:"H:i" }} {% if a.mode == 'REMOTE' %}🌐{% endif %}{% if a.is_flagged %}⚑{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></details>

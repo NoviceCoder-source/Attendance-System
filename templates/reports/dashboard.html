@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Dashboard</h1><span class="small text-muted">Attendance figures: last 30 days</span></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-2"><div class="card stat-card border-0 shadow-sm h-100"><div class="card-body"><div class="label">Active students</div><div class="value">{{ m.total_students }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat-card border-0 shadow-sm h-100"><div class="card-body"><div class="label">Present now</div><div class="value text-success">{{ m.present_now }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat-card border-0 shadow-sm h-100"><div class="card-body"><div class="label">Today's sessions</div><div class="value">{{ m.today.scheduled }}</div><div class="small text-muted">{{ m.today.running }} running · {{ m.today.cancelled }} cancelled</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat-card border-0 shadow-sm h-100"><div class="card-body"><div class="label">Completed today</div><div class="value">{{ m.today.completed }}</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat-card border-0 shadow-sm h-100"><div class="card-body"><div class="label">Attendance (30d)</div><div class="value {{ m.overall.percent|pct_class:m.threshold }}">{{ m.overall.percent|pct }}</div><div class="small text-muted">{{ m.overall.physical }} physical · {{ m.overall.remote }} remote</div></div></div></div>
+  <div class="col-6 col-lg-2"><div class="card stat-card border-0 shadow-sm h-100"><div class="card-body"><div class="label">Needs attention</div>
+    <div class="small"><a href="{% url 'attendance:exceptions' %}">{{ m.exceptions }} exceptions</a></div>
+    <div class="small"><a href="{% url 'attendance:corrections' %}">{{ m.pending_corrections }} corrections</a></div>
+    <div class="small {% if m.needs_reconcile %}text-danger{% else %}text-muted{% endif %}">{{ m.needs_reconcile }} awaiting reconciliation</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6">Weekly trend</h2><div class="chart-box"><canvas data-type="line" data-chart='{{ trend_chart }}'></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h2 class="h6">Center-wise</h2><div class="chart-box"><canvas data-chart='{{ center_chart }}'></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Batch-wise</h2>{% include "reports/_table.html" with rows=m.by_batch key="batch__name" label="Batch" %}</div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm mb-3"><div class="card-body"><h2 class="h6">Course-wise</h2>{% include "reports/_table.html" with rows=m.by_course key="batch__course__name" label="Course" %}</div></div>
+    <div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Low attendance (&lt; {{ m.threshold }}%)</h2>
+      <table class="table table-sm mb-0">{% for r in m.low_students %}<tr><td><a href="{% url 'reports:student' r.student_id %}">{{ r.student__full_name }}</a> <span class="small text-muted">{{ r.student__student_code }}</span></td><td class="text-end text-danger fw-semibold">{{ r.percent|pct }}</td></tr>{% empty %}<tr><td class="text-muted">None 🎉</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Sessions with zero attendance (7 days)</h2>
+    <ul class="list-unstyled small mb-0">{% for o in m.zero_sessions %}<li><a href="{% url 'scheduling:occurrence_detail' o.pk %}">{{ o.session.name }}</a> – {{ o.start_at|date:"D d M H:i" }}</li>{% empty %}<li class="text-muted">None.</li>{% endfor %}</ul></div></div></div>
+</div>
+{% include "reports/_chart.html" %}
+{% endblock %}

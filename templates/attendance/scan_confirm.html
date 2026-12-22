@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Check in{% endblock %}
+{% block content %}
+<div class="mx-auto text-center" style="max-width:520px">
+  <h1 class="h5 mb-1">{{ occ.session.name }}</h1>
+  <p class="text-muted small">{{ center.name }} · {{ occ.start_at|time:"H:i" }}–{{ occ.end_at|time:"H:i" }}</p>
+  <div id="status" class="alert alert-info">Checking your location…</div>
+  <button id="retry" class="btn btn-brand" hidden>Try again</button>
+  <div class="mt-3"><a href="{% url 'attendance:student_dashboard' %}">Back to my sessions</a></div>
+  <p class="small text-muted mt-3">Your location is checked once to confirm you are at the center. It is not tracked.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const box = document.getElementById("status"), retry = document.getElementById("retry");
+  async function go() {
+    retry.hidden = true;
+    box.className = "alert alert-info"; box.textContent = "Checking your location…";
+    let loc;
+    try { loc = await Att.locate(15000); }
+    catch (e) { Att.show(box, false, e.message); retry.hidden = false; return; }
+    box.textContent = "Verifying attendance…";
+    const res = await Att.postJSON("{% url 'attendance:checkin_physical' %}", loc);
+    Att.show(box, res.ok, res.message + (res.flagged ? " (sent for trainer verification)" : ""));
+    if (!res.ok && res.code !== "duplicate" && res.code !== "scan_expired") retry.hidden = false;
+  }
+  retry.addEventListener("click", go);
+  go();
+});
+</script>
+{% endblock %}

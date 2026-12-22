@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Remote attendance{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:560px">
+  <h1 class="h5 mb-1">{{ occ.session.name }}</h1>
+  <p class="text-muted small">{{ occ.start_at|date:"D d M" }} · {{ occ.start_at|time:"H:i" }}–{{ occ.end_at|time:"H:i" }} · {{ occ.get_delivery_mode_display }}</p>
+  {% if occ.session.remote_join_url %}<a class="btn btn-outline-primary mb-3" target="_blank" rel="noopener" href="{{ occ.session.remote_join_url }}">Open meeting link</a>{% endif %}
+  <div class="card border-0 shadow-sm"><div class="card-body">
+    {% if not occ.allows_remote %}
+      <div class="alert alert-warning mb-0">This session is in-classroom only. Scan the QR code at the center.</div>
+    {% elif not att %}
+      <p>Check in once the session is open. You'll then be asked to confirm you're still participating roughly every {{ ping_minutes }} minutes – unconfirmed time is not counted.</p>
+      <button class="btn btn-brand" data-action="check-in">Check in remotely</button>
+    {% elif att.check_out_at %}
+      <p class="mb-0">Checked out at {{ att.check_out_at|time:"H:i" }}. {{ att.status|status_badge:att.get_status_display }}</p>
+    {% else %}
+      <p>Checked in at {{ att.check_in_at|time:"H:i" }} {{ att.status|status_badge:att.get_status_display }}<br>
+        <span class="small text-muted">Last confirmation: <span id="last">{{ att.last_participation_at|time:"H:i" }}</span> · confirmations: {{ att.participation_confirmations }}</span></p>
+      <div id="prompt" class="alert alert-warning" hidden>Are you still in the session? Please confirm.</div>
+      <button class="btn btn-brand" data-action="ping">I'm participating</button>
+      <button class="btn btn-outline-secondary" data-action="check-out">Check out</button>
+    {% endif %}
+    <div id="msg" hidden></div>
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const token = "{{ token|escapejs }}";
+  const base = "{% url 'attendance:remote_action' 'ACTION' %}";
+  document.addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    b.disabled = true;
+    const res = await Att.postJSON(base.replace("ACTION", b.dataset.action), { token: token });
+    Att.show(document.getElementById("msg"), res.ok, res.message);
+    if (res.ok && b.dataset.action !== "ping") { setTimeout(function () { location.reload(); }, 1000); }
+    else { b.disabled = false; }
+    if (res.ok && b.dataset.action === "ping") { document.getElementById("prompt").hidden = true; schedulePrompt(); }
+  });
+  /* Prompt at a slightly random time so confirmations cannot be scripted blindly. Nothing is sent automatically. */
+  function schedulePrompt() {
+    const p = document.getElementById("prompt");
+    if (!p) return;
+    const minutes = {{ ping_minutes }};
+    const delay = (minutes * 0.6 + Math.random() * minutes * 0.3) * 60000;
+    setTimeout(function () { p.hidden = false; try { navigator.vibrate && navigator.vibrate(200); } catch (e) {} }, delay);
+  }
+  schedulePrompt();
+})();
+</script>
+{% endblock %}

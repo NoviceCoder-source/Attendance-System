@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:960px">
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div><h1 class="h5 mb-0">Hi {{ student.full_name }}</h1><span class="small text-muted">{{ student.student_code }} · {% now "l, d M" %}</span></div>
+  {% if not gps_only %}<a class="btn btn-brand" href="{% url 'attendance:scan' %}">📷 Scan QR</a>{% endif %}
+</div>
+<h2 class="h6 text-muted">Today's sessions</h2>
+{% for c in cards %}
+<div class="card border-0 shadow-sm mb-2 session-card state-{{ c.state }}"><div class="card-body py-2">
+  <div class="d-flex justify-content-between flex-wrap gap-2">
+    <div><strong>{{ c.occ.session.name }}</strong> <span class="badge text-bg-light">{{ c.occ.session.category }}</span>
+      <div class="small text-muted">{{ c.occ.start_at|time:"H:i" }}–{{ c.occ.end_at|time:"H:i" }} · {{ c.occ.get_delivery_mode_display }}</div></div>
+    <div class="text-end">
+      {% if c.att %}{{ c.att.status|status_badge:c.att.get_status_display }}<div class="small text-muted">in {{ c.att.check_in_at|time:"H:i" }}{% if c.att.check_out_at %} · out {{ c.att.check_out_at|time:"H:i" }}{% endif %}</div>
+      {% elif c.state == 'cancelled' %}<span class="badge text-bg-secondary">Cancelled</span>
+      {% elif c.state == 'upcoming' %}<span class="small text-muted">Opens {{ c.occ.attendance_open_at|time:"H:i" }}</span>
+      {% elif c.state == 'open' %}<span class="badge text-bg-success">Attendance open</span>{% endif %}
+    </div>
+  </div>
+  {% if c.state == 'open' or c.state == 'checkout' %}
+  <div class="d-flex flex-wrap gap-2 mt-2">
+    {% if not c.att and c.state == 'open' %}
+      {% if c.occ.allows_physical %}{% if gps_only %}<button class="btn btn-sm btn-brand" data-gps-checkin="{% url 'attendance:checkin_gps' c.occ.pk %}">📍 In class: check in here</button>{% else %}<a class="btn btn-sm btn-brand" href="{% url 'attendance:scan' %}">In class: scan QR</a>{% endif %}{% endif %}
+      {% if c.occ.allows_remote %}<a class="btn btn-sm btn-outline-primary" href="{% url 'attendance:remote_page' c.occ.pk %}">Join remotely</a>{% endif %}
+    {% elif c.att and not c.att.check_out_at %}
+      {% if c.att.mode == 'REMOTE' %}<a class="btn btn-sm btn-outline-primary" href="{% url 'attendance:remote_page' c.occ.pk %}">Open remote panel</a>
+      {% else %}<button class="btn btn-sm btn-outline-secondary" data-checkout="{% url 'attendance:physical_checkout' c.occ.pk %}">Check out</button>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</div></div>
+{% empty %}<p class="text-muted">No sessions today.</p>{% endfor %}
+<div id="msg" hidden></div>
+
+<div class="row g-3 mt-2">
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Overall</div><div class="value {{ summary.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ summary.percent|pct }}</div><div class="small text-muted">required {{ tenant.settings.min_attendance_percent }}%</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Present / Late</div><div class="value">{{ summary.present }} / {{ summary.late }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Partial / Absent</div><div class="value">{{ summary.partial }} / {{ summary.absent }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Hours</div><div class="value">{{ summary.attended_hours }}</div></div></div></div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h3 class="h6">Weekly trend</h3>
+    <table class="table table-sm mb-0">{% for r in breakdowns.weekly %}<tr><td>{{ r.label }}</td><td class="text-end {{ r.percent|pct_class }}">{{ r.percent|pct }}</td></tr>{% empty %}<tr><td class="text-muted">No data yet.</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-md-6"><div class="card border-0 shadow-sm h-100"><div class="card-body"><h3 class="h6">By batch · category · mode</h3>
+    <table class="table table-sm mb-0">
+      {% for r in breakdowns.by_batch %}<tr><td>{{ r.batch__name }}</td><td class="text-end">{{ r.percent|pct }}</td></tr>{% endfor %}
+      {% for r in breakdowns.by_category %}<tr class="table-light"><td>{{ r.occurrence__session__category__name }}</td><td class="text-end">{{ r.percent|pct }}</td></tr>{% endfor %}
+      <tr><td>Physical / remote sessions</td><td class="text-end">{% for r in breakdowns.by_mode %}{% if r.mode == 'PHYSICAL' %}{{ r.total }}{% endif %}{% endfor %} / {% for r in breakdowns.by_mode %}{% if r.mode == 'REMOTE' %}{{ r.total }}{% endif %}{% endfor %}</td></tr>
+    </table></div></div></div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h3 class="h6">Monthly</h3>
+    <div class="d-flex flex-wrap gap-3">{% for r in breakdowns.monthly %}<div class="text-center"><div class="small text-muted">{{ r.label }}</div><div class="fw-semibold {{ r.percent|pct_class }}">{{ r.percent|pct }}</div></div>{% empty %}<span class="text-muted small">No data yet.</span>{% endfor %}</div></div></div></div>
+</div>
+
+<h2 class="h6 text-muted mt-4">Next 7 days</h2>
+<ul class="list-group mb-4">{% for o in upcoming %}<li class="list-group-item d-flex justify-content-between"><span>{{ o.session.name }}</span><span class="small text-muted">{{ o.start_at|date:"D d M H:i" }} · {{ o.get_delivery_mode_display }}</span></li>{% empty %}<li class="list-group-item text-muted">Nothing scheduled.</li>{% endfor %}</ul>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("click", async function (e) {
+  const gps = e.target.closest("[data-gps-checkin]");
+  if (gps) {
+    const box = document.getElementById("msg");
+    gps.disabled = true;
+    box.className = "alert mt-3 alert-info"; box.textContent = "Checking your location…"; box.hidden = false;
+    let loc;
+    try { loc = await Att.locate(15000); }
+    catch (err) { Att.show(box, false, err.message); gps.disabled = false; return; }
+    box.textContent = "Verifying attendance…";
+    const res = await Att.postJSON(gps.dataset.gpsCheckin, loc);
+    Att.show(box, res.ok, res.message + (res.flagged ? " (sent for trainer verification)" : ""));
+    if (res.ok) setTimeout(function () { location.reload(); }, 1500); else gps.disabled = false;
+    return;
+  }
+  const btn = e.target.closest("[data-checkout]");
+  if (!btn) return;
+  btn.disabled = true;
+  let loc = {};
+  try { loc = await Att.locate(10000); } catch (err) { /* checkout works without location */ }
+  const res = await Att.postJSON(btn.dataset.checkout, loc);
+  Att.show(document.getElementById("msg"), res.ok, res.message);
+  if (res.ok) setTimeout(function () { location.reload(); }, 1200); else btn.disabled = false;
+});
+</script>
+{% endblock %}

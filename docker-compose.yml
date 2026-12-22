@@ -1,0 +1,46 @@
+# Local/VPS stack: PostgreSQL + web + a tiny scheduler loop (no Celery/Redis needed).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: attendance
+      POSTGRES_USER: attendance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-attendance}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U attendance"]
+      interval: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://attendance:${POSTGRES_PASSWORD:-attendance}@db:5432/attendance
+      MEDIA_ROOT: /app/media
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://attendance:${POSTGRES_PASSWORD:-attendance}@db:5432/attendance
+    # Runs the idempotent maintenance job every 5 minutes.
+    command: sh -c "while true; do python manage.py reconcile_attendance; sleep 300; done"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  media:

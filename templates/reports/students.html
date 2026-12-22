@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Student report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2"><h1 class="h4 mb-0">Student attendance</h1>
+<div class="d-flex gap-2">
+  <a class="btn btn-sm btn-outline-secondary {% if request.GET.low %}active{% endif %}" href="?{{ querystring }}&low=1">Only below {{ threshold }}%</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'students' %}?{{ querystring }}">Excel</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'students' %}?{{ querystring }}&format=pdf">PDF</a></div></div>
+{% include "reports/_filters.html" %}
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+<thead class="table-light"><tr><th>Student ID</th><th>Name</th><th class="text-end">Sessions</th><th class="text-end">Present</th><th class="text-end">Late</th><th class="text-end">Partial</th><th class="text-end">Absent</th><th class="text-end">Excused</th><th class="text-end">Hours</th><th class="text-end">By sessions</th><th class="text-end">By minutes</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.student__student_code }}</td><td><a href="{% url 'reports:student' r.student_id %}?{{ querystring }}">{{ r.student__full_name }}</a></td><td class="text-end">{{ r.total }}</td><td class="text-end">{{ r.present }}</td><td class="text-end">{{ r.late }}</td><td class="text-end">{{ r.partial }}</td><td class="text-end">{{ r.absent }}</td><td class="text-end">{{ r.excused }}</td><td class="text-end">{{ r.attended_hours }}</td>
+<td class="text-end {{ r.session_percent|pct_class:threshold }}">{{ r.session_percent|pct }}</td><td class="text-end fw-semibold {{ r.minute_percent|pct_class:threshold }}">{{ r.minute_percent|pct }}</td></tr>
+{% empty %}<tr><td colspan="11" class="text-center text-muted py-4">No finalized sessions in this period.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

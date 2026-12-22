@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:1000px">
+<h1 class="h4 mb-3">{{ title }}</h1>
+<form method="post" novalidate>{% csrf_token %}
+  <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+    <h2 class="h6 text-muted">Session</h2>
+    {% include "common/_form_fields.html" with form=form %}
+  </div></div>
+  {% if sform %}
+  <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+    <h2 class="h6 text-muted">When (first schedule – add more later)</h2>
+    <p class="small text-muted mb-3">Attendance opens and closes automatically around every occurrence (institute default: {{ tenant.settings.open_before_minutes }} min before / {{ tenant.settings.close_after_minutes }} min after). Trainers do not need to start anything.</p>
+    {% include "common/_form_fields.html" with form=sform %}
+  </div></div>
+  {% endif %}
+  <button class="btn btn-brand">Save</button> <a class="btn btn-outline-secondary" href="{% url 'scheduling:session_list' %}">Cancel</a>
+</form></div>
+{% endblock %}

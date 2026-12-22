@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ occ.session.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div><h1 class="h4 mb-0"><a class="text-decoration-none" href="{% url 'scheduling:session_detail' occ.session_id %}">{{ occ.session.name }}</a></h1>
+    <div class="text-muted">{{ occ.start_at|date:"l d M Y, H:i" }}–{{ occ.end_at|date:"H:i" }} · {{ occ.get_delivery_mode_display }} · Trainer: {{ occ.trainer|default:"—" }}</div>
+    <div class="small text-muted">Attendance window: {{ occ.attendance_open_at|date:"H:i" }} → {{ occ.attendance_close_at|date:"H:i" }}
+      {% if occ.original_start_at %}· originally {{ occ.original_start_at|date:"d M H:i" }}{% endif %}
+      {% if occ.finalized_at %}· finalized {{ occ.finalized_at|date:"d M H:i" }}{% endif %}</div>
+    {% if occ.note %}<div class="small">Note: {{ occ.note }}</div>{% endif %}
+  </div>
+  <div>{{ occ.status|status_badge:occ.get_status_display }} {% if occ.cancel_reason %}<span class="small text-muted">{{ occ.cancel_reason }}</span>{% endif %}</div>
+</div>
+{% if can_edit and not occ.finalized_at %}
+<div class="card border-0 shadow-sm mb-3"><div class="card-body">
+  <div class="row g-3">
+    <form method="post" class="col-lg-5">{% csrf_token %}<input type="hidden" name="action" value="reschedule">
+      <div class="fw-semibold small mb-1">Reschedule this occurrence only</div>
+      {% if reschedule_form.non_field_errors %}<div class="text-danger small">{{ reschedule_form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="input-group input-group-sm">{{ reschedule_form.start_at }}{{ reschedule_form.end_at }}</div>
+      <div class="input-group input-group-sm mt-1"><input name="reason" class="form-control" placeholder="Reason (sent to students)"><button class="btn btn-outline-primary">Reschedule</button></div></form>
+    <form method="post" class="col-lg-4">{% csrf_token %}<input type="hidden" name="action" value="substitute">
+      <div class="fw-semibold small mb-1">Substitute trainer</div>
+      <div class="input-group input-group-sm">{{ substitute_form.trainer }}<button class="btn btn-outline-primary">Assign</button></div>
+      <input name="reason" class="form-control form-control-sm mt-1" placeholder="Reason"></form>
+    <div class="col-lg-3">
+      <div class="fw-semibold small mb-1">Status</div>
+      {% if occ.status == 'CANCELLED' %}
+        <form method="post">{% csrf_token %}<button name="action" value="restore" class="btn btn-sm btn-outline-success">Restore session</button></form>
+      {% else %}
+        <form method="post" onsubmit="return confirm('Cancel this session? It will not count towards attendance.')">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input name="reason" class="form-control form-control-sm mb-1" placeholder="Reason"><button class="btn btn-sm btn-outline-danger">Cancel session</button></form>
+      {% endif %}
+      <form method="post" class="mt-1">{% csrf_token %}<button name="action" value="refresh" class="btn btn-sm btn-link p-0">Refresh eligible list</button></form>
+    </div>
+  </div>
+</div></div>
+{% endif %}
+<div class="card border-0 shadow-sm"><div class="card-body">
+  <h2 class="h6">Eligible students ({{ rows|length }})</h2>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Student</th><th>Batch</th><th>Status</th><th>Mode</th><th>In</th><th>Out</th><th>Min</th><th>Checks</th>{% if can_edit %}<th>Override</th>{% endif %}</tr></thead><tbody>
+  {% for e, a in rows %}
+  <tr><td><a href="{% url 'academics:student_detail' e.student_id %}">{{ e.student.full_name }}</a> <span class="small text-muted">{{ e.student.student_code }}</span></td>
+    <td>{{ e.batch.name }}</td>
+    <td>{% if a %}{{ a.status|status_badge:a.get_status_display }}{% if a.manually_overridden %} <span class="small text-muted" title="Original: {{ a.original_status }}">(edited)</span>{% endif %}{% else %}<span class="text-muted small">{% if occ.finalized_at %}—{% else %}not yet{% endif %}</span>{% endif %}</td>
+    <td>{{ a.get_mode_display|default:"" }}</td><td>{{ a.check_in_at|date:"H:i" }}</td><td>{{ a.check_out_at|date:"H:i" }}</td><td>{% if a %}{{ a.attended_minutes }}{% endif %}</td>
+    <td class="small">{% if a %}GPS: {{ a.get_gps_status_display }}{% if a.device_status %} · {{ a.get_device_status_display }}{% endif %}{% if a.is_flagged %}<div class="text-danger">⚑ {{ a.flag_reasons|join:"; " }}</div>{% endif %}{% endif %}</td>
+    {% if can_edit %}<td><form method="post" action="{% url 'attendance:override' occ.pk e.student_id %}" class="d-flex gap-1">{% csrf_token %}
+      <select name="status" class="form-select form-select-sm" style="width:auto"><option>PRESENT</option><option>LATE</option><option>PARTIAL</option><option>ABSENT</option><option>EXCUSED</option></select>
+      <input name="reason" required class="form-control form-control-sm" placeholder="Reason" style="width:120px"><button class="btn btn-sm btn-outline-secondary">Set</button></form></td>{% endif %}
+  </tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">No eligible students – check the session's batches.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></div>
+{% endblock %}

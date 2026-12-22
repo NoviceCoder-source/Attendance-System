@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Correction requests{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Correction requests</h1>
+<div class="btn-group btn-group-sm">{% for v,l in statuses %}<a class="btn btn-outline-secondary {% if v == status %}active{% endif %}" href="?status={{ v }}">{{ l }}</a>{% endfor %}</div></div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>Submitted</th><th>Student</th><th>Session</th><th>Current</th><th>Requested</th><th>Reason</th><th>Review</th></tr></thead><tbody>
+{% for c in page %}<tr><td>{{ c.created_at|date:"d M H:i" }}<div class="small text-muted">by {{ c.requested_by.display_name }}</div></td><td>{{ c.student.full_name }}</td>
+<td><a href="{% url 'scheduling:occurrence_detail' c.occurrence_id %}">{{ c.occurrence.session.name }}</a><div class="small text-muted">{{ c.occurrence.start_at|date:"d M H:i" }}</div></td>
+<td>{{ c.attendance.status|status_badge }}</td><td>{{ c.requested_status|status_badge:c.get_requested_status_display }}</td><td class="small">{{ c.reason }}</td>
+<td>{% if c.status == 'PENDING' %}<form method="post" action="{% url 'attendance:correction_review' c.pk %}" class="d-flex gap-1">{% csrf_token %}<input name="note" class="form-control form-control-sm" placeholder="Note" style="width:110px">
+<button name="decision" value="approve" class="btn btn-sm btn-outline-success">Approve</button><button name="decision" value="reject" class="btn btn-sm btn-outline-danger">Reject</button></form>
+{% else %}{{ c.status|status_badge:c.get_status_display }}<div class="small text-muted">{{ c.reviewed_by.display_name }} {{ c.review_note }}</div>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No requests.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "common/_pagination.html" with p=page %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Management report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2"><h1 class="h4 mb-0">Management report</h1>
+<div class="btn-group btn-group-sm"><button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Export</button><ul class="dropdown-menu dropdown-menu-end">
+<li><a class="dropdown-item" href="{% url 'reports:export' 'students' %}?{{ querystring }}">Students (Excel)</a></li><li><a class="dropdown-item" href="{% url 'reports:export' 'students' %}?{{ querystring }}&format=pdf">Students (PDF)</a></li>
+<li><a class="dropdown-item" href="{% url 'reports:export' 'batches' %}?{{ querystring }}">Batches (Excel)</a></li><li><a class="dropdown-item" href="{% url 'reports:export' 'batches' %}?{{ querystring }}&format=pdf">Batches (PDF)</a></li>
+<li><a class="dropdown-item" href="{% url 'reports:export' 'centers' %}?{{ querystring }}">Centers (Excel)</a></li><li><a class="dropdown-item" href="{% url 'reports:export' 'courses' %}?{{ querystring }}">Courses (Excel)</a></li>
+<li><a class="dropdown-item" href="{% url 'reports:export' 'sessions' %}?{{ querystring }}">Sessions (Excel)</a></li><li><a class="dropdown-item" href="{% url 'reports:export' 'trainers' %}?{{ querystring }}">Trainers (Excel)</a></li><li><a class="dropdown-item" href="{% url 'reports:export' 'trainers' %}?{{ querystring }}&format=pdf">Trainers (PDF)</a></li>
+</ul></div></div>
+{% include "reports/_filters.html" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Attendance</div><div class="value {{ summary.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ summary.percent|pct }}</div><div class="small text-muted">by {{ tenant.settings.get_calculation_policy_display|lower }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Session-count %</div><div class="value">{{ summary.session_percent|pct }}</div><div class="small text-muted">minutes: {{ summary.minute_percent|pct }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">P / L / Pt / A</div><div class="value">{{ summary.present }}/{{ summary.late }}/{{ summary.partial }}/{{ summary.absent }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Physical / remote</div><div class="value">{{ summary.physical }} / {{ summary.remote }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Trend</h2><div class="chart-box"><canvas data-type="line" data-chart='{{ trend_chart }}'></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Centers</h2>{% include "reports/_table.html" with rows=by_center key="batch__center__name" label="Center" %}</div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Courses</h2>{% include "reports/_table.html" with rows=by_course key="batch__course__name" label="Course" %}</div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Batches</h2>
+    <table class="table table-sm mb-0">{% for r in by_batch %}<tr><td><a href="{% url 'reports:batch' r.batch_id %}?{{ querystring }}">{{ r.batch__name }}</a> <span class="small text-muted">{{ r.batch__course__name }}</span></td><td class="text-end">{{ r.total }}</td><td class="text-end fw-semibold {{ r.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ r.percent|pct }}</td></tr>{% empty %}<tr><td class="text-muted">No data.</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Session categories</h2>{% include "reports/_table.html" with rows=by_category key="occurrence__session__category__name" label="Category" %}</div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Quarterly comparison</h2>{% include "reports/_table.html" with rows=quarterly key="label" label="Quarter" %}</div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Annual comparison</h2>{% include "reports/_table.html" with rows=yearly key="label" label="Year" %}</div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Trainer session statistics</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Trainer</th><th class="text-end">Scheduled</th><th class="text-end">Conducted</th><th class="text-end">Cancelled</th><th class="text-end">Hours</th><th class="text-end">Avg %</th></tr></thead>
+    {% for t in trainers %}<tr><td>{{ t.name }}</td><td class="text-end">{{ t.scheduled }}</td><td class="text-end">{{ t.conducted }}</td><td class="text-end">{{ t.cancelled }}</td><td class="text-end">{{ t.hours }}</td><td class="text-end">{{ t.percent|pct }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted">No data.</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Declining attendance <small class="text-muted">last 30 days vs previous 30</small></h2>
+    <table class="table table-sm mb-0">{% for r in declining %}<tr><td><a href="{% url 'reports:student' r.student_id %}">{{ r.student__full_name }}</a></td><td class="text-end">{{ r.previous_percent|pct }} → <span class="text-danger fw-semibold">{{ r.percent|pct }}</span></td></tr>{% empty %}<tr><td class="text-muted">No significant declines.</td></tr>{% endfor %}</table></div></div></div>
+</div>
+{% include "reports/_chart.html" %}
+{% endblock %}

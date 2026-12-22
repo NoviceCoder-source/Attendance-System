@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ session.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h1 class="h4 mb-0">{{ session.name }}</h1>
+    <span class="text-muted">{{ session.category }} · {{ session.get_delivery_mode_display }} · Trainer: {{ session.trainer|default:"—" }}</span></div>
+  {% if nav_scheduler %}<div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="{% url 'scheduling:schedule_create' session.pk %}">+ Add schedule</a><a class="btn btn-brand" href="{% url 'scheduling:session_edit' session.pk %}">Edit session</a></div>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body small">
+      <div class="fw-semibold mb-1">Batches ({{ session.batches.all|length }})</div>
+      <ul class="mb-2">{% for b in session.batches.all %}<li>{{ b.name }} <span class="text-muted">({{ b.course.name }})</span></li>{% endfor %}</ul>
+      <div class="fw-semibold mb-1">Centers</div>
+      <ul class="mb-2">{% for c in session.centers.all %}<li>{{ c }}</li>{% empty %}<li class="text-muted">Remote only</li>{% endfor %}</ul>
+      <div class="fw-semibold">Attendance rules</div>
+      <div>Opens {{ session.open_before_minutes|default:tenant.settings.open_before_minutes }} min before · closes {{ session.close_after_minutes|default:tenant.settings.close_after_minutes }} min after · late after {{ session.late_grace_minutes|default:tenant.settings.late_grace_minutes }} min</div>
+    </div></div>
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h2 class="h6">Schedules</h2>
+      <ul class="list-unstyled small mb-0">{% for s in schedules %}
+        <li class="mb-2">{% if nav_scheduler %}<a href="{% url 'scheduling:schedule_edit' session.pk s.pk %}">{% endif %}<strong>{{ s.get_recurrence_display }}</strong>{% if nav_scheduler %}</a>{% endif %}
+          {{ s.start_time|time:"H:i" }}–{{ s.end_time|time:"H:i" }}, {{ s.start_date }}{% if s.end_date %} → {{ s.end_date }}{% endif %}
+          {% if s.recurrence == 'WEEKLY' %}<br><span class="text-muted">every {{ s.interval }} wk on {{ s.weekdays|default:"start weekday" }}</span>{% endif %}
+          {% if not s.is_active %}<span class="badge text-bg-secondary">inactive</span>{% endif %}</li>
+      {% empty %}<li class="text-muted">No schedules.</li>{% endfor %}</ul>
+    </div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <h2 class="h6">Upcoming occurrences</h2>
+      <div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr><th>When</th><th>Trainer</th><th>Mode</th><th>Eligible</th><th>Status</th></tr></thead><tbody>
+      {% for o in upcoming %}<tr><td><a href="{% url 'scheduling:occurrence_detail' o.pk %}">{{ o.start_at|date:"D d M, H:i" }}–{{ o.end_at|date:"H:i" }}</a>{% if o.is_override %} <span class="badge text-bg-info">edited</span>{% endif %}</td>
+        <td>{{ o.trainer|default:"—" }}</td><td>{{ o.get_delivery_mode_display }}</td><td>{{ o.n_eligible }}</td><td>{{ o.status|status_badge:o.get_status_display }} <span class="small text-muted">{{ o.cancel_reason }}</span></td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">None scheduled.</td></tr>{% endfor %}</tbody></table></div>
+    </div></div>
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h2 class="h6">Recent past occurrences</h2>
+      <table class="table table-sm mb-0"><thead><tr><th>When</th><th>Attended</th><th>Status</th></tr></thead><tbody>
+      {% for o in past %}<tr><td><a href="{% url 'scheduling:occurrence_detail' o.pk %}">{{ o.start_at|date:"D d M, H:i" }}</a></td><td>{{ o.n_present }}/{{ o.n_eligible }}</td><td>{{ o.status|status_badge:o.get_status_display }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="text-muted">None yet.</td></tr>{% endfor %}</tbody></table>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

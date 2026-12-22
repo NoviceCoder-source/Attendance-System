@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Audit log <small class="text-muted">read-only</small></h1>
+<form method="get"><select name="action" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">All actions</option>{% for a in actions %}<option {% if a == action %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></form></div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-sm mb-0">
+<thead class="table-light"><tr><th>When</th><th>Who</th><th>Action</th><th>Object</th><th>Changes</th><th>Reason</th><th>IP</th></tr></thead><tbody>
+{% for e in page %}<tr><td class="text-nowrap">{{ e.created_at|date:"d M Y H:i:s" }}</td><td>{{ e.actor.display_name|default:"system" }}</td><td><code>{{ e.action }}</code></td><td class="small">{{ e.object_type }} #{{ e.object_id }}<div class="text-muted">{{ e.object_repr }}</div></td><td class="small"><code>{{ e.changes }}</code></td><td class="small">{{ e.reason }}</td><td class="small">{{ e.ip_address|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No entries.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% include "common/_pagination.html" with p=page %}
+{% endblock %}

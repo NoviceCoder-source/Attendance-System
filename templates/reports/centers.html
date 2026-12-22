@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Center report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2"><h1 class="h4 mb-0">Center report</h1>
+<div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'centers' %}?{{ querystring }}">Excel</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'centers' %}?{{ querystring }}&format=pdf">PDF</a></div></div>
+{% include "reports/_filters.html" %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Center-wise attendance</h2><div class="chart-box"><canvas data-chart='{{ center_chart }}'></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Physical vs remote</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Center</th><th class="text-end">Physical</th><th class="text-end">Remote</th><th class="text-end">Attendance</th></tr></thead>
+    {% for r in by_center %}<tr><td>{{ r.batch__center__name }}</td><td class="text-end">{{ r.physical }}</td><td class="text-end">{{ r.remote }}</td><td class="text-end fw-semibold">{{ r.percent|pct }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No data.</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Batch comparison</h2>
+    <table class="table table-sm mb-0">{% for r in by_batch %}<tr><td class="text-muted small">{{ r.batch__center__name }}</td><td><a href="{% url 'reports:batch' r.batch_id %}?{{ querystring }}">{{ r.batch__name }}</a></td><td class="text-end">{{ r.total }}</td><td class="text-end fw-semibold {{ r.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ r.percent|pct }}</td></tr>{% empty %}<tr><td class="text-muted">No data.</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Course comparison</h2>
+    <table class="table table-sm mb-0">{% for r in by_course %}<tr><td class="text-muted small">{{ r.batch__center__name }}</td><td>{{ r.batch__course__name }}</td><td class="text-end">{{ r.total }}</td><td class="text-end fw-semibold">{{ r.percent|pct }}</td></tr>{% empty %}<tr><td class="text-muted">No data.</td></tr>{% endfor %}</table></div></div></div>
+</div>
+{% include "reports/_chart.html" %}
+{% endblock %}

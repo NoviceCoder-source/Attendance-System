@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Institutes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">Institutes</h1>
+  <div class="d-flex gap-2"><a class="btn btn-outline-secondary" href="/django-admin/">Django admin</a><a class="btn btn-brand" href="{% url 'tenants:tenant_create' %}">+ New institute</a></div>
+</div>
+<div class="card border-0 shadow-sm"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+<thead class="table-light"><tr><th>Institute</th><th>Slug</th><th>Subdomain</th><th>Users</th><th>Students</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{% for t in tenants %}
+<tr>
+  <td><span class="d-inline-block rounded me-2" style="width:12px;height:12px;background:{{ t.primary_color }}"></span><a href="{% url 'tenants:tenant_edit' t.pk %}">{{ t.name }}</a></td>
+  <td><code>{{ t.slug }}</code></td><td>{{ t.subdomain|default:"—" }}</td><td>{{ t.n_users }}</td><td>{{ t.n_students }}</td>
+  <td>{% if t.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+  <td class="text-end"><form method="post" action="{% url 'tenants:tenant_enter' t.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Manage</button></form></td>
+</tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No institutes yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

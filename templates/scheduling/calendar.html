@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Timetable <small class="text-muted">{{ start|date:"d M" }} – {{ next|date:"d M Y" }}</small></h1>
+  <div class="btn-group">
+    <a class="btn btn-outline-secondary" href="?start={{ prev|date:'Y-m-d' }}&days={{ days }}&center={{ filters.center }}&batch={{ filters.batch }}&trainer={{ filters.trainer }}&category={{ filters.category }}">‹</a>
+    <a class="btn btn-outline-secondary" href="?days={{ days }}">Today</a>
+    <a class="btn btn-outline-secondary" href="?start={{ next|date:'Y-m-d' }}&days={{ days }}&center={{ filters.center }}&batch={{ filters.batch }}&trainer={{ filters.trainer }}&category={{ filters.category }}">›</a>
+  </div>
+</div>
+{% if not nav_trainer %}
+<form class="row g-2 mb-3" method="get"><input type="hidden" name="start" value="{{ start|date:'Y-m-d' }}">
+  <div class="col-6 col-md-2"><select name="days" class="form-select form-select-sm"><option value="7" {% if days == 7 %}selected{% endif %}>Week</option><option value="14" {% if days == 14 %}selected{% endif %}>2 weeks</option><option value="31" {% if days == 31 %}selected{% endif %}>Month</option></select></div>
+  <div class="col-6 col-md-2"><select name="center" class="form-select form-select-sm"><option value="">All centers</option>{% for c in centers %}<option value="{{ c.pk }}" {% if filters.center == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="batch" class="form-select form-select-sm"><option value="">All batches</option>{% for b in batches %}<option value="{{ b.pk }}" {% if filters.batch == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="trainer" class="form-select form-select-sm"><option value="">All trainers</option>{% for t in trainers %}<option value="{{ t.pk }}" {% if filters.trainer == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.display_name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><select name="category" class="form-select form-select-sm"><option value="">All categories</option>{% for c in categories %}<option value="{{ c.pk }}" {% if filters.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-6 col-md-2"><button class="btn btn-sm btn-outline-secondary w-100">Apply</button></div>
+</form>
+{% endif %}
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-4 g-2">
+{% for day, items in by_day %}
+  <div class="col"><div class="card border-0 shadow-sm cal-day {% if day == today %}border-start border-4 border-brand{% endif %}"><div class="card-body p-2">
+    <div class="fw-semibold small mb-1">{{ day|date:"D d M" }}</div>
+    {% for o in items %}
+      <a class="d-block text-decoration-none small border rounded p-1 mb-1 {% if o.status == 'CANCELLED' %}text-muted text-decoration-line-through{% else %}text-body{% endif %}" style="border-left:4px solid {{ o.session.category.color }} !important"
+         href="{% if nav_trainer %}{% url 'attendance:trainer_dashboard' %}{% else %}{% url 'scheduling:occurrence_detail' o.pk %}{% endif %}">
+        <strong>{{ o.start_at|time:"H:i" }}–{{ o.end_at|time:"H:i" }}</strong> {{ o.session.name }}
+        <div class="text-muted">{{ o.get_delivery_mode_display }} · {% for c in o.session.centers.all %}{{ c.code }} {% endfor %}· {{ o.session.batches.all|length }} batch{{ o.session.batches.all|length|pluralize:"es" }}{% if o.trainer %} · {{ o.trainer.display_name }}{% endif %}</div></a>
+    {% empty %}<div class="small text-muted">—</div>{% endfor %}
+  </div></div></div>
+{% endfor %}
+</div>
+{% endblock %}

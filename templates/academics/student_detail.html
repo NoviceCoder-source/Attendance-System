@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h1 class="h4 mb-0">{{ student.full_name }}</h1><span class="text-muted">{{ student.student_code }} · {{ student.center }} · login: <code>{{ student.user.username }}</code></span></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'reports:student' student.pk %}">Attendance report</a>
+    <a class="btn btn-brand" href="{% url 'academics:student_edit' student.pk %}">Edit</a></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Attendance</div><div class="value {{ summary.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ summary.percent|pct }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Sessions</div><div class="value">{{ summary.total }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Absent</div><div class="value">{{ summary.absent }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Status</div><div class="value">{{ student.status|status_badge:student.get_status_display }}</div>
+    <form method="post" class="mt-2 d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="status"><select name="status" class="form-select form-select-sm">{% for v,l in statuses %}<option value="{{ v }}" {% if v == student.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-secondary">Set</button></form></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm mb-3"><div class="card-body">
+      <h2 class="h6">Batch enrollments</h2>
+      <table class="table table-sm"><thead><tr><th>Batch</th><th>Course</th><th>Center</th><th>Status</th><th>Since</th><th></th></tr></thead><tbody>
+      {% for e in enrollments %}<tr><td>{{ e.batch.name }}</td><td>{{ e.batch.course.name }}</td><td>{{ e.batch.center.code }}</td><td>{{ e.status|status_badge:e.get_status_display }}</td><td>{{ e.enrolled_on }}{% if e.ended_on %} → {{ e.ended_on }}{% endif %}</td>
+        <td>{% if e.status == 'ACTIVE' %}<form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="end_enrollment"><input type="hidden" name="enrollment" value="{{ e.pk }}"><select name="status" class="form-select form-select-sm"><option value="COMPLETED">Completed</option><option value="DROPPED">Dropped</option></select><button class="btn btn-sm btn-outline-danger">End</button></form>{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted">Not enrolled in any batch.</td></tr>{% endfor %}</tbody></table>
+      <div class="row g-3">
+        <form method="post" class="col-md-5">{% csrf_token %}<input type="hidden" name="action" value="enroll"><label class="form-label small fw-semibold">Enroll in batch</label><div class="input-group input-group-sm">{{ enroll_form.batch }}<button class="btn btn-outline-primary">Enroll</button></div></form>
+        <form method="post" class="col-md-7">{% csrf_token %}<input type="hidden" name="action" value="transfer"><label class="form-label small fw-semibold">Transfer between batches</label>
+          {% if transfer_form.non_field_errors %}<div class="text-danger small">{{ transfer_form.non_field_errors|join:" " }}</div>{% endif %}
+          <div class="input-group input-group-sm">{{ transfer_form.from_batch }}{{ transfer_form.to_batch }}<button class="btn btn-outline-primary">Transfer</button></div>
+          <input class="form-control form-control-sm mt-1" name="transfer-reason" placeholder="Reason (optional)"></form>
+      </div>
+    </div></div>
+    <div class="card border-0 shadow-sm"><div class="card-body">
+      <h2 class="h6">Recent attendance</h2>
+      <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Session</th><th>Batch</th><th>Status</th><th>Mode</th><th>Minutes</th></tr></thead><tbody>
+      {% for a in recent %}<tr><td>{{ a.occurrence.start_at|date:"d M H:i" }}</td><td><a href="{% url 'scheduling:occurrence_detail' a.occurrence_id %}">{{ a.occurrence.session.name }}</a></td><td>{{ a.batch.name }}</td><td>{{ a.status|status_badge:a.get_status_display }}{% if a.is_flagged %} ⚑{% endif %}</td><td>{{ a.get_mode_display }}</td><td>{{ a.attended_minutes }}/{{ a.scheduled_minutes }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted">No attendance yet.</td></tr>{% endfor %}</tbody></table></div>
+    </div></div>
+  </div>
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Registered devices</h2>
+    <p class="small text-muted">The first device used for check-in is registered automatically. Device checks deter proxy attendance but are not tamper-proof.</p>
+    <table class="table table-sm mb-0"><tbody>
+    {% for d in devices %}<tr><td>{{ d }}<div class="small text-muted text-truncate" style="max-width:220px">{{ d.user_agent }}</div><div class="small text-muted">last used {{ d.last_seen_at|date:"d M H:i"|default:"—" }}</div></td><td>{{ d.status|status_badge:d.get_status_display }}</td>
+      <td><form method="post" class="d-flex gap-1">{% csrf_token %}<input type="hidden" name="action" value="device"><input type="hidden" name="device" value="{{ d.pk }}">
+        {% if d.status != 'ACTIVE' %}<button name="status" value="ACTIVE" class="btn btn-sm btn-outline-success">Approve</button>{% endif %}
+        {% if d.status != 'REVOKED' %}<button name="status" value="REVOKED" class="btn btn-sm btn-outline-danger">Revoke</button>{% endif %}</form></td></tr>
+    {% empty %}<tr><td class="text-muted">No devices yet.</td></tr>{% endfor %}</tbody></table>
+  </div></div></div>
+</div>
+{% endblock %}

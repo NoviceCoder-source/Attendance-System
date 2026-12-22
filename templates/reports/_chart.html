@@ -1,0 +1,15 @@
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+<script>
+window.addEventListener("load", function () {
+  document.querySelectorAll("canvas[data-chart]").forEach(function (el) {
+    const d = JSON.parse(el.dataset.chart);
+    const brand = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim() || "#1f4e79";
+    new Chart(el, {
+      type: el.dataset.type || "bar",
+      data: { labels: d.labels, datasets: [{ label: "Attendance %", data: d.values, backgroundColor: brand, borderColor: brand, tension: .25 }] },
+      options: { maintainAspectRatio: false, animation: false, plugins: { legend: { display: false } },
+                 scales: { y: { beginAtZero: true, max: 100, ticks: { callback: function (v) { return v + "%"; } } } } }
+    });
+  });
+});
+</script>

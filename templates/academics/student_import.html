@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Import students{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:800px">
+<h1 class="h4 mb-3">Import students from CSV</h1>
+<div class="card border-0 shadow-sm"><div class="card-body">
+  <p class="small">Columns (first row is the header): <code>{{ header }}</code>. Separate multiple batch codes with <code>;</code>. A temporary password is generated for each new student.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="row g-2"><div class="col-md-7"><input class="form-control" type="file" name="file" accept=".csv" required></div>
+    <div class="col-md-3"><input class="form-control" type="date" name="joined_on" aria-label="Joined on"></div>
+    <div class="col-md-2"><button class="btn btn-brand w-100">Import</button></div></div></form>
+</div></div>
+{% if results %}
+<div class="card border-0 shadow-sm mt-3"><div class="card-body">
+  <p><strong>{{ results.created }}</strong> student(s) created.</p>
+  {% if results.errors %}<div class="alert alert-warning small"><ul class="mb-0">{% for e in results.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if results.credentials %}<p class="small text-danger mb-1">Temporary passwords are shown only now. Share them securely.</p>
+  <table class="table table-sm"><thead><tr><th>Student ID</th><th>Temporary password</th></tr></thead><tbody>{% for code, pw in results.credentials %}<tr><td>{{ code }}</td><td><code>{{ pw }}</code></td></tr>{% endfor %}</tbody></table>{% endif %}
+</div></div>
+{% endif %}
+</div>
+{% endblock %}

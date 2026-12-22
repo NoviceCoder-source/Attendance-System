@@ -1,0 +1,18 @@
+{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+<div class="row g-3">
+{% for field in form.visible_fields %}
+  <div class="{% if field.field.widget.input_type == 'checkbox' and not field.field.widget.allow_multiple_selected %}col-12{% elif field.field.widget.allow_multiple_selected or field.field.widget.attrs.rows %}col-12{% else %}col-md-6{% endif %}">
+    {% if field.field.widget.input_type == 'checkbox' and not field.field.widget.allow_multiple_selected %}
+      <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+    {% else %}
+      <label class="form-label fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+      {% if field.field.widget.allow_multiple_selected and field.field.widget.input_type == 'checkbox' %}
+        <div class="border rounded p-2 bg-white" style="max-height:220px;overflow:auto">{% for cb in field %}<div class="form-check">{{ cb.tag }} <label class="form-check-label" for="{{ cb.id_for_label }}">{{ cb.choice_label }}</label></div>{% endfor %}</div>
+      {% else %}{{ field }}{% endif %}
+    {% endif %}
+    {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+  </div>
+{% endfor %}
+</div>

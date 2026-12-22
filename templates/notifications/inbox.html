@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:800px">
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h5 mb-0">Notifications</h1>
+<form method="post" action="{% url 'notifications:mark_all_read' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Mark all read</button></form></div>
+<div class="list-group">{% for n in page %}
+<div class="list-group-item {% if not n.is_read %}list-group-item-warning{% endif %}"><div class="d-flex justify-content-between"><strong>{% if n.link %}<a href="{{ n.link }}">{{ n.title }}</a>{% else %}{{ n.title }}{% endif %}</strong><span class="small text-muted">{{ n.created_at|date:"d M H:i" }}</span></div><div class="small">{{ n.message }}</div></div>
+{% empty %}<div class="list-group-item text-muted">No notifications.</div>{% endfor %}</div>
+{% include "common/_pagination.html" with p=page %}</div>
+{% endblock %}

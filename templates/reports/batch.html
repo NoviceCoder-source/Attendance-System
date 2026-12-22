@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ batch.name }} – report{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2"><div><h1 class="h4 mb-0">{{ batch.name }}</h1><span class="text-muted">{{ batch.course.name }} · {{ batch.center.name }}</span></div>
+<div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'students' %}?{{ querystring }}&batch={{ batch.pk }}">Excel</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'students' %}?{{ querystring }}&batch={{ batch.pk }}&format=pdf">PDF</a></div></div>
+{% include "reports/_filters.html" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Enrolled</div><div class="value">{{ r.enrolled }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Sessions scheduled / conducted</div><div class="value">{{ r.occurrences.scheduled }} / {{ r.occurrences.conducted }}</div><div class="small text-muted">{{ r.occurrences.cancelled }} cancelled</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Average attendance</div><div class="value {{ r.summary.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ r.summary.percent|pct }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Low attendance</div><div class="value text-danger">{{ r.low|length }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Weekly trend</h2><div class="chart-box"><canvas data-type="line" data-chart='{{ trend_chart }}'></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Session-wise</h2><div style="max-height:260px;overflow:auto">
+    <table class="table table-sm mb-0">{% for s in r.sessions %}<tr><td><a href="{% url 'scheduling:occurrence_detail' s.occurrence_id %}">{{ s.occurrence__session__name }}</a></td><td class="small">{{ s.occurrence__start_at|date:"d M H:i" }}</td><td class="text-end">{{ s.present|add:s.late }}/{{ s.total }}</td><td class="text-end">{{ s.percent|pct }}</td></tr>{% empty %}<tr><td class="text-muted">No data.</td></tr>{% endfor %}</table></div></div></div></div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Student comparison</h2>{% include "reports/_table.html" with rows=r.students key="student__full_name" label="Student" %}</div></div></div>
+</div>
+{% include "reports/_chart.html" %}
+{% endblock %}

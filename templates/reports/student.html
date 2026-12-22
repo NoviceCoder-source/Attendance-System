@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ student.full_name }} – report{% endblock %}
+{% block content %}
+<h1 class="h4 mb-0">{{ student.full_name }}</h1><p class="text-muted">{{ student.student_code }} · {{ student.center }}</p>
+{% include "reports/_filters.html" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Attendance</div><div class="value {{ summary.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ summary.percent|pct }}</div><div class="small text-muted">sessions {{ summary.session_percent|pct }} · minutes {{ summary.minute_percent|pct }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">P / L / Pt / A / E</div><div class="value">{{ summary.present }}/{{ summary.late }}/{{ summary.partial }}/{{ summary.absent }}/{{ summary.excused }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Hours attended</div><div class="value">{{ summary.attended_hours }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Physical / remote</div><div class="value">{{ summary.physical }} / {{ summary.remote }}</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Trend</h2><div class="chart-box"><canvas data-type="line" data-chart='{{ trend_chart }}'></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">By batch</h2>{% include "reports/_table.html" with rows=by_batch key="batch__name" label="Batch" %}
+    <h2 class="h6 mt-3">By category</h2>{% include "reports/_table.html" with rows=by_category key="occurrence__session__category__name" label="Category" %}</div></div></div>
+  <div class="col-12"><div class="card border-0 shadow-sm"><div class="card-body"><h2 class="h6">Session-wise history</h2>
+    <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Session</th><th>Category</th><th>Batch</th><th>Status</th><th>Mode</th><th>In</th><th>Out</th><th>Minutes</th></tr></thead><tbody>
+    {% for a in history %}<tr><td>{{ a.occurrence.start_at|date:"d M Y H:i" }}</td><td>{{ a.occurrence.session.name }}</td><td>{{ a.occurrence.session.category }}</td><td>{{ a.batch.name }}</td><td>{{ a.status|status_badge:a.get_status_display }}{% if a.manually_overridden %} <small class="text-muted">(was {{ a.original_status|lower }})</small>{% endif %}</td><td>{{ a.get_mode_display }}</td><td>{{ a.check_in_at|time:"H:i" }}</td><td>{{ a.check_out_at|time:"H:i" }}</td><td>{{ a.attended_minutes }}/{{ a.scheduled_minutes }}</td></tr>
+    {% empty %}<tr><td colspan="9" class="text-muted">No records in this period.</td></tr>{% endfor %}</tbody></table></div></div></div></div>
+</div>
+{% include "reports/_chart.html" %}
+{% endblock %}

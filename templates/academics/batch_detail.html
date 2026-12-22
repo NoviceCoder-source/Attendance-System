@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ batch.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div><h1 class="h4 mb-0">{{ batch.name }}</h1><span class="text-muted">{{ batch.code }} · {{ batch.course.name }} · {{ batch.center.name }}{% if batch.default_start_time %} · {{ batch.default_start_time|time:"H:i" }}–{{ batch.default_end_time|time:"H:i" }}{% endif %}</span></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'scheduling:calendar' %}?batch={{ batch.pk }}">Timetable</a>
+    <a class="btn btn-outline-secondary" href="{% url 'reports:batch' batch.pk %}">Batch report</a>
+    <a class="btn btn-brand" href="{% url 'academics:batch_edit' batch.pk %}">Edit</a></div>
+</div>
+<div class="card border-0 shadow-sm"><div class="card-body">
+  <h2 class="h6">Students ({{ rows|length }})</h2>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr><th>Student ID</th><th>Name</th><th>Sessions</th><th>Present</th><th>Late</th><th>Partial</th><th>Absent</th><th>Attendance</th></tr></thead><tbody>
+    {% for e, s in rows %}<tr><td>{{ e.student.student_code }}</td><td><a href="{% url 'academics:student_detail' e.student_id %}">{{ e.student.full_name }}</a></td>
+      <td>{{ s.total|default:0 }}</td><td>{{ s.present|default:0 }}</td><td>{{ s.late|default:0 }}</td><td>{{ s.partial|default:0 }}</td><td>{{ s.absent|default:0 }}</td>
+      <td class="{{ s.percent|pct_class:tenant.settings.min_attendance_percent }} fw-semibold">{{ s.percent|pct }}</td></tr>
+    {% empty %}<tr><td colspan="8" class="text-muted">No active students.</td></tr>{% endfor %}</tbody></table></div>
+</div></div>
+{% endblock %}

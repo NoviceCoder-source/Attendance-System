@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ center.name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h4 mb-0">{{ center.name }} <small class="text-muted">{{ center.code }}</small></h1>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'reports:centers' %}?center={{ center.pk }}">Report</a>
+    <a class="btn btn-brand" href="{% url 'tenants:center_edit' center.pk %}">Edit</a></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card border-0 shadow-sm"><div class="card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-5">Address</dt><dd class="col-7">{{ center.address|linebreaksbr|default:"—" }}</dd>
+      <dt class="col-5">GPS</dt><dd class="col-7">{% if center.has_geofence %}{{ center.latitude }}, {{ center.longitude }} <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat={{ center.latitude }}&mlon={{ center.longitude }}#map=18/{{ center.latitude }}/{{ center.longitude }}">map</a>{% else %}<span class="text-danger">Not set – physical check-ins will be flagged</span>{% endif %}</dd>
+      <dt class="col-5">Geofence radius</dt><dd class="col-7">{{ center.geofence_radius_m }} m</dd>
+      <dt class="col-5">Timezone</dt><dd class="col-7">{{ center.tz_name }}</dd>
+      <dt class="col-5">Hours</dt><dd class="col-7">{{ center.opening_time|default:"—" }} – {{ center.closing_time|default:"—" }}</dd>
+    </dl>
+  </div></div>
+  <div class="card border-0 shadow-sm mt-3"><div class="card-body">
+    <h2 class="h6">Classroom QR display</h2>
+    <p class="small text-muted">Open this link on the classroom screen once. It shows a self-rotating QR code whenever a physical or hybrid session at this center is open — no trainer action needed. Keep the link private; rotate it if it leaks.</p>
+    <div class="input-group input-group-sm mb-2"><input class="form-control" readonly value="{{ display_url }}" id="dispurl"><a class="btn btn-outline-primary" target="_blank" href="{{ display_url }}">Open</a></div>
+    {% if nav_admin %}<form method="post" action="{% url 'tenants:center_rotate_key' center.pk %}" onsubmit="return confirm('Generate a new display link? Existing screens will stop working.')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Rotate link</button></form>{% endif %}
+  </div></div></div>
+  <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="card-body">
+    <h2 class="h6">Batches at this center</h2>
+    <table class="table table-sm mb-0"><thead><tr><th>Batch</th><th>Course</th><th>Students</th></tr></thead><tbody>
+    {% for b in batches %}<tr><td><a href="{% url 'academics:batch_detail' b.pk %}">{{ b.name }}</a></td><td>{{ b.course.name }}</td><td>{{ b.n_students }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-muted">No batches.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+# crontab -e  (as the app user) – idempotent, safe to run often
+*/5 * * * * cd /srv/attendance && .venv/bin/python manage.py reconcile_attendance >> /var/log/attendance-cron.log 2>&1
+0 9 * * 1   cd /srv/attendance && .venv/bin/python manage.py reconcile_attendance --low-attendance --no-horizon >> /var/log/attendance-cron.log 2>&1
+30 2 * * *  pg_dump "$DATABASE_URL" -Fc -f /srv/backups/attendance-$(date +\%F).dump && find /srv/backups -name '*.dump' -mtime +14 -delete

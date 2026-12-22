@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="login-wrap mx-auto mt-5">
+  <div class="card shadow-sm border-0 border-top border-4 border-brand">
+    <div class="card-body p-4">
+      <div class="text-center mb-3">
+        {% if tenant.logo %}<img src="{{ tenant.logo.url }}" alt="{{ tenant.name }}" style="max-height:64px" class="mb-2">{% endif %}
+        <h1 class="h4 mb-1">{{ tenant.login_title|default:brand_name }}</h1>
+        <p class="text-muted small mb-0">{{ tenant.login_message|default:"Sign in to mark and view attendance." }}</p>
+      </div>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>{{ form.username }}</div>
+        <div class="mb-3"><label class="form-label" for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-brand w-100" type="submit">Sign in</button>
+      </form>
+    </div>
+  </div>
+  {% if tenant %}<p class="text-center small text-muted mt-3">{{ tenant.contact_number }} {% if tenant.website %}· <a href="{{ tenant.website }}">{{ tenant.website }}</a>{% endif %}</p>{% endif %}
+</div>
+{% endblock %}
