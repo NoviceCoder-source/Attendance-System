@@ -38,9 +38,16 @@ class TenantIsolationTests(TestCase):
 
     def test_forms_cannot_reference_other_tenant_objects(self):
         res = self.client.post(reverse("academics:batch_create"), {
-            "course": self.b.da.pk, "center": self.a.bk.pk, "name": "Hack", "code": "HACK", "is_active": "on"})
+            "center": self.b.bk.pk, "name": "Hack", "code": "HACK", "is_active": "on"})
         self.assertEqual(res.status_code, 200)  # form error, not saved
         self.assertFalse(self.a.tenant.academics_batch_set.filter(code="HACK").exists())
+
+    def test_student_form_rejects_other_tenant_course(self):
+        res = self.client.post(reverse("academics:student_create"), {
+            "student_code": "HACK", "full_name": "Hack", "course": self.b.da.pk, "center": self.a.bk.pk,
+            "status": "ACTIVE", "joined_on": "2026-01-01"})
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("course", res.context["form"].errors)
 
     def test_student_cannot_check_in_to_other_tenant_session(self):
         sess = f.session(self.b.tenant, [self.b.da1], [self.b.bk])

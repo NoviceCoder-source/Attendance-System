@@ -26,8 +26,9 @@
 
 ## Center Manager / Coordinator
 
-- **Students:** register students (a temporary password is shown once) or import a CSV. Enrol students, transfer them between batches, end enrolments, and approve or revoke devices.
-- **Batches / Courses / Centers:** set the GPS point and radius for each center. The center page also has the **Classroom QR display** link.
+- **Students:** register students (a temporary password is shown once) or import a CSV (the import page lists the columns). Enrol students, transfer them between batches, end enrolments, and approve or revoke devices.
+- **Courses and batches:** each student has one course. A batch has no course of its own, so it can mix students of different courses; course reports follow the student.
+- **Centers:** set the GPS point and radius for each center. The center page also has the **Classroom QR display** link.
 - **Sessions → New session:**
   1. Pick the category, mode (Physical, Remote or Hybrid), trainer, **one or more batches** and the centers.
   2. Add a schedule: once, daily, weekly, monthly or custom dates.

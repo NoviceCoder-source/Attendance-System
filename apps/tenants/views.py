@@ -133,7 +133,7 @@ def center_detail(request, pk):
     view.request = request
     center = get_object_or_404(view.scoped_queryset(), pk=pk)
     display_url = request.build_absolute_uri(reverse("attendance:display", args=[center.display_key]))
-    batches = center.batches.select_related("course").annotate(
+    batches = center.batches.annotate(
         n_students=Count("enrollments", filter=Q(enrollments__status="ACTIVE"))
     )
     return render(request, "tenants/center_detail.html", {"center": center, "display_url": display_url, "batches": batches})

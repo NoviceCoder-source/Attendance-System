@@ -152,7 +152,7 @@ class EligibilityTests(TestCase):
         self.assertIn(occ.eligibilities.get(student=self.w.both).batch, [self.w.da1, self.w.da2])
 
     def test_prefers_batch_at_session_center(self):
-        vn_da = f.batch(self.w.tenant, self.w.da, self.w.vn, "DA-VN")
+        vn_da = f.batch(self.w.tenant, self.w.vn, "DA-VN")
         stu = f.student(self.w.tenant, self.w.vn, batches=[self.w.da1, vn_da])
         sess = f.session(self.w.tenant, [self.w.da1, vn_da], [self.w.vn])
         occ = f.occurrence(sess)

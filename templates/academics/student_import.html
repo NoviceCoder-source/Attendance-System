@@ -4,7 +4,7 @@
 <div class="mx-auto" style="max-width:800px">
 <h1 class="h4 mb-3">Import students from CSV</h1>
 <div class="card border-0 shadow-sm"><div class="card-body">
-  <p class="small">Columns (first row is the header): <code>{{ header }}</code>. Separate multiple batch codes with <code>;</code>. A temporary password is generated for each new student.</p>
+  <p class="small">Columns (first row is the header): <code>{{ header }}</code>. Separate multiple batch codes with <code>;</code>. <code>course_code</code> is the code of an active course; students in one batch can have different courses. <code>joined_on</code> (YYYY-MM-DD) and <code>notes</code> are optional; students without a date get the one chosen below, or today. A temporary password is generated for each new student.</p>
   <form method="post" enctype="multipart/form-data">{% csrf_token %}
     <div class="row g-2"><div class="col-md-7"><input class="form-control" type="file" name="file" accept=".csv" required></div>
     <div class="col-md-3"><input class="form-control" type="date" name="joined_on" aria-label="Joined on"></div>

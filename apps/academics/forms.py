@@ -2,6 +2,7 @@ import secrets
 
 from django import forms
 from django.db import transaction
+from django.db.models import Q
 
 from apps.accounts.models import User
 from apps.common.forms import DateInput, TenantFormMixin, TimeInput
@@ -33,7 +34,7 @@ class CourseForm(TenantFormMixin, forms.ModelForm):
 class BatchForm(TenantFormMixin, forms.ModelForm):
     class Meta:
         model = Batch
-        fields = ["course", "center", "name", "code", "trainers", "start_date", "end_date",
+        fields = ["center", "name", "code", "trainers", "start_date", "end_date",
                   "default_start_time", "default_end_time", "is_active"]
         widgets = {
             "start_date": DateInput(), "end_date": DateInput(),
@@ -60,11 +61,14 @@ class StudentForm(TenantFormMixin, forms.ModelForm):
 
     class Meta:
         model = Student
-        fields = ["student_code", "full_name", "mobile", "email", "center", "status", "joined_on", "notes"]
+        fields = ["student_code", "full_name", "mobile", "email", "course", "center", "status", "joined_on", "notes"]
         widgets = {"joined_on": DateInput(), "notes": forms.Textarea(attrs={"rows": 2})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Offer active courses, plus the student's current one if it has been retired.
+        courses = self.fields["course"].queryset
+        self.fields["course"].queryset = courses.filter(Q(is_active=True) | Q(pk=self.instance.course_id))
         if self.instance.pk:
             del self.fields["batches"]
         self.generated_password = None

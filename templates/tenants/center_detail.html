@@ -25,9 +25,9 @@
   </div></div></div>
   <div class="col-lg-7"><div class="card border-0 shadow-sm"><div class="card-body">
     <h2 class="h6">Batches at this center</h2>
-    <table class="table table-sm mb-0"><thead><tr><th>Batch</th><th>Course</th><th>Students</th></tr></thead><tbody>
-    {% for b in batches %}<tr><td><a href="{% url 'academics:batch_detail' b.pk %}">{{ b.name }}</a></td><td>{{ b.course.name }}</td><td>{{ b.n_students }}</td></tr>
-    {% empty %}<tr><td colspan="3" class="text-muted">No batches.</td></tr>{% endfor %}
+    <table class="table table-sm mb-0"><thead><tr><th>Batch</th><th>Students</th></tr></thead><tbody>
+    {% for b in batches %}<tr><td><a href="{% url 'academics:batch_detail' b.pk %}">{{ b.name }}</a></td><td>{{ b.n_students }}</td></tr>
+    {% empty %}<tr><td colspan="2" class="text-muted">No batches.</td></tr>{% endfor %}
     </tbody></table></div></div></div>
 </div>
 {% endblock %}

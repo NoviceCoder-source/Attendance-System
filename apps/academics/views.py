@@ -6,6 +6,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.audit.services import log_action
@@ -34,13 +35,15 @@ class CourseMixin:
 
 class CourseListView(CourseMixin, TenantListView):
     title = "Courses"
-    columns = (("Name", "name"), ("Code", "code"), ("Batches", lambda c: c.n_batches), ("Active", "is_active"))
+    columns = (("Name", "name"), ("Code", "code"), ("Students", lambda c: c.n_students), ("Active", "is_active"))
     search_fields = ("name", "code")
     create_url_name = "academics:course_create"
     edit_url_name = "academics:course_edit"
 
     def get_queryset(self):
-        return super().get_queryset().annotate(n_batches=Count("batches"))
+        return super().get_queryset().annotate(
+            n_students=Count("students", filter=Q(students__status=Student.Status.ACTIVE))
+        )
 
 
 class CourseCreateView(CourseMixin, TenantCreateView):
@@ -59,16 +62,16 @@ class CourseUpdateView(CourseMixin, TenantUpdateView):
 class BatchMixin:
     model = Batch
     center_lookup = "center"
-    select_related = ("course", "center")
+    select_related = ("center",)
 
 
 class BatchListView(BatchMixin, TenantListView):
     title = "Batches"
     columns = (
-        ("Batch", "name"), ("Code", "code"), ("Course", "course.name"), ("Center", "center.code"),
+        ("Batch", "name"), ("Code", "code"), ("Center", "center.code"),
         ("Students", lambda b: b.n_students), ("Active", "is_active"),
     )
-    search_fields = ("name", "code", "course__name")
+    search_fields = ("name", "code")
     create_url_name = "academics:batch_create"
     detail_url_name = "academics:batch_detail"
 
@@ -92,10 +95,10 @@ class BatchUpdateView(BatchMixin, TenantUpdateView):
 
 @role_required(*Roles.MANAGERS)
 def batch_detail(request, pk):
-    batch = get_object_or_404(scoped(request, Batch, "center").select_related("course", "center"), pk=pk)
+    batch = get_object_or_404(scoped(request, Batch, "center").select_related("center"), pk=pk)
     enrollments = (
         batch.enrollments.filter(status=BatchEnrollment.Status.ACTIVE)
-        .select_related("student")
+        .select_related("student__course")
         .order_by("student__full_name")
     )
     from apps.reports.services import student_rows
@@ -109,7 +112,7 @@ def batch_detail(request, pk):
 class StudentMixin:
     model = Student
     center_lookup = "center"
-    select_related = ("center",)
+    select_related = ("center", "course")
 
 
 class StudentListView(StudentMixin, TenantListView):
@@ -117,7 +120,7 @@ class StudentListView(StudentMixin, TenantListView):
     template_name = "academics/student_list.html"
     columns = (
         ("Student ID", "student_code"), ("Name", "full_name"), ("Mobile", "mobile"),
-        ("Center", "center.code"), ("Batches", lambda s: ", ".join(b.code for b in s.current_batches)),
+        ("Course", "course.name"), ("Center", "center.code"), ("Batches", lambda s: ", ".join(b.code for b in s.current_batches)),
         ("Status", "get_status_display"),
     )
     search_fields = ("student_code", "full_name", "mobile", "email")
@@ -134,6 +137,9 @@ class StudentListView(StudentMixin, TenantListView):
         status = self.request.GET.get("status")
         if status:
             qs = qs.filter(status=status)
+        course = self.request.GET.get("course", "")
+        if course.isdigit():
+            qs = qs.filter(course_id=course)
         batch = self.request.GET.get("batch")
         if batch:
             qs = qs.filter(enrollments__batch_id=batch, enrollments__status="ACTIVE")
@@ -142,6 +148,7 @@ class StudentListView(StudentMixin, TenantListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["batches"] = scoped(self.request, Batch, "center").filter(is_active=True)
+        ctx["courses"] = Course.objects.filter(tenant=self.request.tenant)
         ctx["statuses"] = Student.Status.choices
         return ctx
 
@@ -182,7 +189,7 @@ class StudentUpdateView(StudentMixin, TenantUpdateView):
 
 @role_required(*Roles.MANAGERS)
 def student_detail(request, pk):
-    student = get_object_or_404(scoped(request, Student, "center").select_related("center", "user"), pk=pk)
+    student = get_object_or_404(scoped(request, Student, "center").select_related("center", "course", "user"), pk=pk)
     enroll_form = EnrollForm(tenant=request.tenant, user=request.user, prefix="enroll")
     transfer_form = TransferForm(tenant=request.tenant, user=request.user, student=student, prefix="transfer")
     if request.method == "POST":
@@ -227,7 +234,7 @@ def student_detail(request, pk):
 
     return render(request, "academics/student_detail.html", {
         "student": student,
-        "enrollments": student.enrollments.select_related("batch__course", "batch__center"),
+        "enrollments": student.enrollments.select_related("batch__center"),
         "devices": student.devices.all(),
         "enroll_form": enroll_form,
         "transfer_form": transfer_form,
@@ -237,17 +244,21 @@ def student_detail(request, pk):
     })
 
 
-CSV_HEADER = ["student_id", "full_name", "mobile", "email", "center_code", "batch_codes"]
+CSV_HEADER = ["student_id", "full_name", "mobile", "email", "course_code", "center_code", "batch_codes", "joined_on", "notes"]
 
 
 @role_required(Roles.INSTITUTE_ADMIN, Roles.CENTER_MANAGER, Roles.COORDINATOR)
 def student_import(request):
-    """Bulk registration from CSV: student_id, full_name, mobile, email, center_code, batch_codes (';'-separated)."""
+    """Bulk registration from CSV: student_id, full_name, mobile, email, course_code, center_code, batch_codes (';'-separated).
+
+    Optional: joined_on (YYYY-MM-DD; falls back to the date on the form, then today) and notes.
+    """
     results = None
     if request.method == "POST" and request.FILES.get("file"):
         raw = request.FILES["file"].read().decode("utf-8-sig")
         reader = csv.DictReader(io.StringIO(raw))
         centers = {c.code.upper(): c for c in Center.objects.for_tenant(request.tenant)}
+        courses = {c.code.upper(): c for c in Course.objects.for_tenant(request.tenant).filter(is_active=True)}
         batches = {b.code.upper(): b for b in Batch.objects.for_tenant(request.tenant)}
         created, errors, credentials = 0, [], []
         for line, row in enumerate(reader, start=2):
@@ -256,10 +267,16 @@ def student_import(request):
             if center is None:
                 errors.append(f"Line {line}: unknown center '{data.get('center_code')}'")
                 continue
+            course = courses.get(data.get("course_code", "").upper())
+            if course is None:
+                errors.append(f"Line {line}: unknown course '{data.get('course_code') or ''}'")
+                continue
             form = StudentForm(
                 {"student_code": data.get("student_id"), "full_name": data.get("full_name"), "mobile": data.get("mobile"),
-                 "email": data.get("email"), "center": center.pk, "status": "ACTIVE",
-                 "joined_on": request.POST.get("joined_on") or None},
+                 "email": data.get("email"), "course": course.pk, "center": center.pk,
+                 "status": "ACTIVE",
+                 "joined_on": data.get("joined_on") or request.POST.get("joined_on") or timezone.localdate(),
+                 "notes": data.get("notes", "")},
                 tenant=request.tenant, user=request.user,
             )
             if not form.is_valid():

@@ -153,7 +153,7 @@ def session_edit(request, pk):
 @role_required(*Roles.MANAGERS)
 def session_detail(request, pk):
     session = get_object_or_404(
-        sessions_for(request).select_related("category", "trainer").prefetch_related("batches__course", "centers"), pk=pk
+        sessions_for(request).select_related("category", "trainer").prefetch_related("batches", "centers"), pk=pk
     )
     now = timezone.now()
     upcoming = (

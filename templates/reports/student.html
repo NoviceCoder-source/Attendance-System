@@ -2,7 +2,7 @@
 {% load ui %}
 {% block title %}{{ student.full_name }} – report{% endblock %}
 {% block content %}
-<h1 class="h4 mb-0">{{ student.full_name }}</h1><p class="text-muted">{{ student.student_code }} · {{ student.center }}</p>
+<h1 class="h4 mb-0">{{ student.full_name }}</h1><p class="text-muted">{{ student.student_code }} · {{ student.course.name|default:"No course" }} · {{ student.center }}</p>
 {% include "reports/_filters.html" %}
 <div class="row g-3 mb-3">
   <div class="col-6 col-md-3"><div class="card stat-card border-0 shadow-sm"><div class="card-body"><div class="label">Attendance</div><div class="value {{ summary.percent|pct_class:tenant.settings.min_attendance_percent }}">{{ summary.percent|pct }}</div><div class="small text-muted">sessions {{ summary.session_percent|pct }} · minutes {{ summary.minute_percent|pct }}</div></div></div></div>

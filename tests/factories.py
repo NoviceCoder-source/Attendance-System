@@ -38,14 +38,14 @@ def course(t, code="DA"):
     return Course.objects.create(tenant=t, name=f"Course {code}", code=code)
 
 
-def batch(t, crs, ctr, code):
-    return Batch.objects.create(tenant=t, course=crs, center=ctr, name=f"Batch {code}", code=code)
+def batch(t, ctr, code):
+    return Batch.objects.create(tenant=t, center=ctr, name=f"Batch {code}", code=code)
 
 
-def student(t, ctr, code=None, batches=()):
+def student(t, ctr, code=None, batches=(), crs=None):
     code = code or f"S{next(_seq):04d}"
     u = User.objects.create_user(username=f"{t.slug}-{code}".lower(), password=PASSWORD, tenant=t, role=Roles.STUDENT)
-    s = Student.objects.create(tenant=t, user=u, student_code=code, full_name=f"Student {code}", center=ctr)
+    s = Student.objects.create(tenant=t, user=u, student_code=code, full_name=f"Student {code}", center=ctr, course=crs)
     for b in batches:
         enroll(s, b)
     return s
@@ -79,12 +79,12 @@ class World:
         self.vn = center(self.tenant, "VN", lat=Decimal("22.753300"), lng=Decimal("75.893700"))
         self.da = course(self.tenant, "DA")
         self.ai = course(self.tenant, "AI")
-        self.da1 = batch(self.tenant, self.da, self.bk, f"DA1-{self.tenant.slug}")
-        self.da2 = batch(self.tenant, self.da, self.bk, f"DA2-{self.tenant.slug}")
-        self.ai1 = batch(self.tenant, self.ai, self.vn, f"AI1-{self.tenant.slug}")
+        self.da1 = batch(self.tenant, self.bk, f"DA1-{self.tenant.slug}")
+        self.da2 = batch(self.tenant, self.bk, f"DA2-{self.tenant.slug}")
+        self.ai1 = batch(self.tenant, self.vn, f"AI1-{self.tenant.slug}")
         self.admin = user(self.tenant, Roles.INSTITUTE_ADMIN)
         self.trainer = user(self.tenant, Roles.TRAINER)
-        self.s1 = student(self.tenant, self.bk, batches=[self.da1])
-        self.s2 = student(self.tenant, self.bk, batches=[self.da2])
-        self.s3 = student(self.tenant, self.vn, batches=[self.ai1])
-        self.both = student(self.tenant, self.bk, batches=[self.da1, self.da2])  # in two mapped batches
+        self.s1 = student(self.tenant, self.bk, batches=[self.da1], crs=self.da)
+        self.s2 = student(self.tenant, self.bk, batches=[self.da2], crs=self.da)
+        self.s3 = student(self.tenant, self.vn, batches=[self.ai1], crs=self.ai)
+        self.both = student(self.tenant, self.bk, batches=[self.da1, self.da2], crs=self.ai)  # two batches, other course

@@ -11,7 +11,7 @@
   <div class="col-lg-4">
     <div class="card border-0 shadow-sm mb-3"><div class="card-body small">
       <div class="fw-semibold mb-1">Batches ({{ session.batches.all|length }})</div>
-      <ul class="mb-2">{% for b in session.batches.all %}<li>{{ b.name }} <span class="text-muted">({{ b.course.name }})</span></li>{% endfor %}</ul>
+      <ul class="mb-2">{% for b in session.batches.all %}<li>{{ b.name }}</li>{% endfor %}</ul>
       <div class="fw-semibold mb-1">Centers</div>
       <ul class="mb-2">{% for c in session.centers.all %}<li>{{ c }}</li>{% empty %}<li class="text-muted">Remote only</li>{% endfor %}</ul>
       <div class="fw-semibold">Attendance rules</div>

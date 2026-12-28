@@ -2,7 +2,7 @@
 {% load ui %}
 {% block title %}{{ batch.name }} – report{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-2"><div><h1 class="h4 mb-0">{{ batch.name }}</h1><span class="text-muted">{{ batch.course.name }} · {{ batch.center.name }}</span></div>
+<div class="d-flex justify-content-between align-items-center mb-2"><div><h1 class="h4 mb-0">{{ batch.name }}</h1><span class="text-muted">{{ batch.center.name }}</span></div>
 <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'students' %}?{{ querystring }}&batch={{ batch.pk }}">Excel</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'students' %}?{{ querystring }}&batch={{ batch.pk }}&format=pdf">PDF</a></div></div>
 {% include "reports/_filters.html" %}
 <div class="row g-3 mb-3">

@@ -1,10 +1,12 @@
 """Attendance calculations, reports, exports, API and page smoke tests."""
 from datetime import timedelta
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.academics.models import Student
 from apps.attendance import services as svc
 from apps.reports import services as reports
 from apps.reports.services import Filters
@@ -84,6 +86,20 @@ class CalculationTests(TestCase):
         self.assertEqual(stats["enrolled"], 2)
         self.assertEqual(len(reports.trainer_stats(self.w.tenant, Filters())), 0)
 
+    def test_one_batch_with_students_of_different_courses(self):
+        """DA1 holds s1 (course DA) and "both" (course AI); reports follow the student."""
+        rows = {r["student__course__name"]: r["total"] for r in
+                reports.grouped(self.w.tenant, ["student__course__name"], Filters(batch_ids=[self.w.da1.pk]))}
+        self.assertEqual(rows, {"Course DA": 2, "Course AI": 2})
+        only_ai = reports.student_rows(self.w.tenant, filters=Filters(course_ids=[self.w.ai.pk]))
+        self.assertEqual([r["student_id"] for r in only_ai], [self.w.both.pk])
+        self.client.force_login(self.w.admin)
+        page = self.client.get(reverse("academics:batch_detail", args=[self.w.da1.pk]))
+        self.assertContains(page, "Course DA")
+        self.assertContains(page, "Course AI")
+        listed = self.client.get(reverse("academics:student_list"), {"course": self.w.ai.pk}).context["object_list"]
+        self.assertEqual({s.pk for s in listed}, {self.w.s3.pk, self.w.both.pk})
+
     def test_exports(self):
         self.client.force_login(self.w.admin)
         for kind in ["students", "batches", "centers", "courses", "sessions", "trainers"]:
@@ -127,6 +143,23 @@ class SmokeTests(TestCase):
             reverse("accounts:staff_list"), reverse("accounts:staff_create"), reverse("audit:log"),
             reverse("notifications:inbox"), reverse("accounts:password_change"),
         ])
+
+    def test_student_import_joined_on_and_notes(self):
+        self.client.force_login(self.w.admin)
+        code = self.w.bk.code
+        rows = ("student_id,full_name,mobile,email,course_code,center_code,batch_codes,joined_on,notes\n"
+                f"IMP1,With Date,,,DA,{code},,2026-01-07,Course: Data Analytics\n"
+                f"IMP2,No Date,,,ai,{code},,,\n"
+                f"IMP3,Bad Date,,,DA,{code},,31-09-2026,\n"
+                f"IMP4,Bad Course,,,NOPE,{code},,,\n")
+        res = self.client.post(reverse("academics:student_import"),
+                               {"file": SimpleUploadedFile("s.csv", rows.encode()), "joined_on": ""})
+        self.assertEqual(res.context["results"]["created"], 2)
+        self.assertEqual(len(res.context["results"]["errors"]), 2)
+        first = Student.objects.get(student_code="IMP1")
+        self.assertEqual(first.course, self.w.da)
+        self.assertEqual((first.joined_on.isoformat(), first.notes), ("2026-01-07", "Course: Data Analytics"))
+        self.assertEqual(Student.objects.get(student_code="IMP2").joined_on, timezone.localdate())
 
     def test_trainer_and_student_pages(self):
         self.client.force_login(self.w.trainer)

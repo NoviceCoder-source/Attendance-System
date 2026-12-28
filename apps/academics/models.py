@@ -22,7 +22,8 @@ class Course(TenantModel):
 
 
 class Batch(TenantModel):
-    course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name="batches")
+    """A group taught together. Its students may be on different courses (see ``Student.course``)."""
+
     center = models.ForeignKey("tenants.Center", on_delete=models.PROTECT, related_name="batches")
     name = models.CharField(max_length=120)
     code = models.CharField(max_length=30)
@@ -35,7 +36,7 @@ class Batch(TenantModel):
     is_active = models.BooleanField(default=True)
 
     class Meta:
-        ordering = ["course__name", "name"]
+        ordering = ["name"]
         verbose_name_plural = "batches"
         constraints = [models.UniqueConstraint(fields=["tenant", "code"], name="uniq_batch_code_per_tenant")]
 
@@ -55,6 +56,8 @@ class Student(TenantModel, TimeStampedModel):
     mobile = models.CharField(max_length=20, blank=True)
     email = models.EmailField(blank=True)
     center = models.ForeignKey("tenants.Center", on_delete=models.PROTECT, related_name="students")
+    # Nullable in the database only for records older than this field; forms require it.
+    course = models.ForeignKey(Course, null=True, on_delete=models.PROTECT, related_name="students")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     joined_on = models.DateField(default=timezone.localdate)
     notes = models.TextField(blank=True)

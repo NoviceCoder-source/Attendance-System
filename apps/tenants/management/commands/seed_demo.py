@@ -106,23 +106,23 @@ Classroom QR screens  : see Centers > BK / VN > "Classroom QR display"
         gen = Course.objects.create(tenant=tenant, name="Generative AI", code="GENAI", duration_weeks=12)
         start = timezone.localdate() - timedelta(days=60)
 
-        def batch(course, center, name, code, trainer, st, et):
-            b = Batch.objects.create(tenant=tenant, course=course, center=center, name=name, code=code,
+        def batch(center, name, code, trainer, st, et):
+            b = Batch.objects.create(tenant=tenant, center=center, name=name, code=code,
                                      start_date=start, default_start_time=st, default_end_time=et)
             b.trainers.set([trainer])
             return b
 
-        da_m1 = batch(da, bk, "DA Morning 1", "DA-M1", t1, time(10), time(12))
-        da_m2 = batch(da, bk, "DA Morning 2", "DA-M2", t1, time(10), time(12))
-        ai_m1 = batch(ai, bk, "AI Morning 1", "AI-M1", t2, time(10), time(12))
-        gen_m1 = batch(gen, bk, "GenAI Morning 1", "GEN-M1", t2, time(10), time(12))
-        da_e1 = batch(da, vn, "DA Evening 1", "DA-E1", t1, time(17), time(19))
-        ai_b2 = batch(ai, vn, "AI Batch 2", "AI-B2", t2, time(14), time(16))
-        batches = [da_m1, da_m2, ai_m1, gen_m1, da_e1, ai_b2]
+        da_m1 = batch(bk, "DA Morning 1", "DA-M1", t1, time(10), time(12))
+        da_m2 = batch(bk, "DA Morning 2", "DA-M2", t1, time(10), time(12))
+        ai_m1 = batch(bk, "AI Morning 1", "AI-M1", t2, time(10), time(12))
+        gen_m1 = batch(bk, "GenAI Morning 1", "GEN-M1", t2, time(10), time(12))
+        da_e1 = batch(vn, "DA Evening 1", "DA-E1", t1, time(17), time(19))
+        ai_b2 = batch(vn, "AI Batch 2", "AI-B2", t2, time(14), time(16))
+        batches = [(da_m1, da), (da_m2, da), (ai_m1, ai), (gen_m1, gen), (da_e1, da), (ai_b2, ai)]
 
         names = iter((f, l) for f in FIRST for l in LAST)
         seq = {"DA": 100, "AI": 100, "GEN": 100}
-        for b in batches:
+        for b, course in batches:
             prefix = b.code.split("-")[0]
             for _ in range(6):
                 seq[prefix] += 1
@@ -131,10 +131,10 @@ Classroom QR screens  : see Centers > BK / VN > "Classroom QR display"
                 u = self.user(username=f"{slug}-{code}".lower(), tenant=tenant,
                                              role=Roles.STUDENT, first_name=first, last_name=last)
                 s = Student.objects.create(tenant=tenant, user=u, student_code=code, full_name=f"{first} {last}",
-                                           mobile=f"90000{random.randint(10000, 99999)}", center=b.center,
+                                           mobile=f"90000{random.randint(10000, 99999)}", center=b.center, course=course,
                                            joined_on=start)
                 BatchEnrollment.objects.create(tenant=tenant, student=s, batch=b, enrolled_on=start)
-        # A few students take two programmes (multi-batch enrollment).
+        # A few students attend a second batch, giving it a mix of courses.
         for s in Student.objects.filter(tenant=tenant, student_code__in=["DA101", "DA102", "AI101"]):
             BatchEnrollment.objects.create(tenant=tenant, student=s, batch=gen_m1, enrolled_on=start)
 
@@ -235,8 +235,9 @@ Classroom QR screens  : see Centers > BK / VN > "Classroom QR display"
                                   longitude=Decimal("72.877700"))
         self.user(username="demo-academy-admin", tenant=t, role=Roles.INSTITUTE_ADMIN)
         course = Course.objects.create(tenant=t, name="Full Stack", code="FS")
-        b = Batch.objects.create(tenant=t, course=course, center=c, name="FS Batch 1", code="FS1")
+        b = Batch.objects.create(tenant=t, center=c, name="FS Batch 1", code="FS1")
         for i in range(1, 6):
             u = self.user(username=f"demo-academy-fs{i:03d}", tenant=t, role=Roles.STUDENT)
-            s = Student.objects.create(tenant=t, user=u, student_code=f"FS{i:03d}", full_name=f"Demo Student {i}", center=c)
+            s = Student.objects.create(tenant=t, user=u, student_code=f"FS{i:03d}", full_name=f"Demo Student {i}",
+                                       center=c, course=course)
             BatchEnrollment.objects.create(tenant=t, student=s, batch=b)

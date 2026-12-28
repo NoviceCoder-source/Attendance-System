@@ -26,7 +26,7 @@ class HolidayForm(TenantFormMixin, forms.ModelForm):
 
 class SessionForm(TenantFormMixin, forms.ModelForm):
     batches = forms.ModelMultipleChoiceField(
-        queryset=Batch.objects.filter(is_active=True).select_related("course"), widget=forms.CheckboxSelectMultiple,
+        queryset=Batch.objects.filter(is_active=True), widget=forms.CheckboxSelectMultiple,
         help_text="One session can serve several batches; their students are merged without duplicates.",
     )
     centers = forms.ModelMultipleChoiceField(

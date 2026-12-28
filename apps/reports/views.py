@@ -49,7 +49,7 @@ def filter_context(request, period, f):
     tenant = request.tenant
     scope = scoped_center_ids(request.user)
     centers = Center.objects.for_tenant(tenant)
-    batches = Batch.objects.for_tenant(tenant).select_related("course")
+    batches = Batch.objects.for_tenant(tenant)
     if scope is not None:
         centers = centers.filter(id__in=scope)
         batches = batches.filter(center_id__in=scope)
@@ -91,8 +91,8 @@ def overview(request):
     ctx.update({
         "summary": services.summarize(tenant, f),
         "by_center": services.grouped(tenant, ["batch__center__name"], f),
-        "by_course": services.grouped(tenant, ["batch__course__name"], f),
-        "by_batch": services.grouped(tenant, ["batch_id", "batch__name", "batch__course__name"], f, order_by=["batch__name"]),
+        "by_course": services.grouped(tenant, ["student__course__name"], f),
+        "by_batch": services.grouped(tenant, ["batch_id", "batch__name"], f, order_by=["batch__name"]),
         "by_category": services.grouped(tenant, ["occurrence__session__category__name"], f),
         "by_mode": services.grouped(tenant, ["mode"], f),
         "trend": trend_rows,
@@ -124,7 +124,7 @@ def batch_report(request, pk):
     scope = scoped_center_ids(request.user)
     if scope is not None:
         batches = batches.filter(center_id__in=scope)
-    batch = get_object_or_404(batches.select_related("course", "center"), pk=pk)
+    batch = get_object_or_404(batches.select_related("center"), pk=pk)
     report = services.batch_report(request.tenant, batch, f)
     ctx = filter_context(request, period, f)
     ctx.update(batch=batch, r=report, trend_chart=_chart(report["trend"], "label"))
@@ -141,8 +141,8 @@ def center_report(request):
         "by_center": by_center,
         "by_batch": services.grouped(tenant, ["batch__center__name", "batch_id", "batch__name"], f,
                                      order_by=["batch__center__name", "batch__name"]),
-        "by_course": services.grouped(tenant, ["batch__center__name", "batch__course__name"], f,
-                                      order_by=["batch__center__name", "batch__course__name"]),
+        "by_course": services.grouped(tenant, ["batch__center__name", "student__course__name"], f,
+                                      order_by=["batch__center__name", "student__course__name"]),
         "center_chart": _chart(by_center, "batch__center__name"),
     })
     return render(request, "reports/centers.html", ctx)
@@ -192,19 +192,19 @@ def export(request, kind):
     tenant = request.tenant
     subtitle = f"{f.start:%d %b %Y} – {f.end:%d %b %Y}"
     if kind == "students":
-        title, headers = "Student attendance", ["Student ID", "Name", *STD_COLS]
-        rows = [[r["student__student_code"], r["student__full_name"], *_std(r)] for r in services.student_rows(tenant, filters=f)]
+        title, headers = "Student attendance", ["Student ID", "Name", "Course", *STD_COLS]
+        rows = [[r["student__student_code"], r["student__full_name"], r["student__course__name"] or "", *_std(r)] for r in services.student_rows(tenant, filters=f)]
     elif kind == "batches":
-        title, headers = "Batch attendance", ["Batch", "Course", *STD_COLS]
-        rows = [[r["batch__name"], r["batch__course__name"], *_std(r)]
-                for r in services.grouped(tenant, ["batch__name", "batch__course__name"], f)]
+        title, headers = "Batch attendance", ["Batch", *STD_COLS]
+        rows = [[r["batch__name"], *_std(r)]
+                for r in services.grouped(tenant, ["batch__name"], f)]
     elif kind == "centers":
         title, headers = "Center attendance", ["Center", "Physical", "Remote", *STD_COLS]
         rows = [[r["batch__center__name"], r["physical"], r["remote"], *_std(r)]
                 for r in services.grouped(tenant, ["batch__center__name"], f)]
     elif kind == "courses":
         title, headers = "Course attendance", ["Course", *STD_COLS]
-        rows = [[r["batch__course__name"], *_std(r)] for r in services.grouped(tenant, ["batch__course__name"], f)]
+        rows = [[r["student__course__name"] or "", *_std(r)] for r in services.grouped(tenant, ["student__course__name"], f)]
     elif kind == "sessions":
         title, headers = "Session attendance", ["Date", "Session", "Category", *STD_COLS]
         grouped_rows = services.grouped(tenant, ["occurrence__start_at", "occurrence__session__name",

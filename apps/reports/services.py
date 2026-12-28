@@ -87,7 +87,7 @@ def attendance_qs(tenant, f=None):
     if f.center_ids is not None:
         qs = qs.filter(batch__center_id__in=f.center_ids)
     if f.course_ids:
-        qs = qs.filter(batch__course_id__in=f.course_ids)
+        qs = qs.filter(student__course_id__in=f.course_ids)
     if f.batch_ids:
         qs = qs.filter(batch_id__in=f.batch_ids)
     if f.category_ids:
@@ -124,7 +124,7 @@ def grouped(tenant, fields, f=None, qs=None, order_by=None):
 
 def student_rows(tenant, start=None, end=None, batch_ids=None, center_ids=None, filters=None):
     f = filters or Filters(start=start, end=end, batch_ids=batch_ids, center_ids=center_ids)
-    rows = grouped(tenant, ["student_id", "student__full_name", "student__student_code"], f,
+    rows = grouped(tenant, ["student_id", "student__full_name", "student__student_code", "student__course__name"], f,
                    order_by=["student__full_name"])
     return rows
 
@@ -282,7 +282,7 @@ def dashboard_metrics(tenant, center_ids=None):
         "overall": summarize(tenant, last30),
         "by_center": grouped(tenant, ["batch__center__name"], last30),
         "by_batch": grouped(tenant, ["batch__name"], last30),
-        "by_course": grouped(tenant, ["batch__course__name"], last30),
+        "by_course": grouped(tenant, ["student__course__name"], last30),
         "low_students": sorted([r for r in students_30 if r["percent"] is not None and r["percent"] < threshold],
                                key=lambda r: r["percent"])[:15],
         "exceptions": att.filter(is_flagged=True, trainer_verified__isnull=True).count(),
