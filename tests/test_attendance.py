@@ -6,10 +6,11 @@ from io import StringIO
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.attendance import services as svc
-from apps.attendance.models import AttendanceCorrectionRequest, SessionAttendance
+from apps.attendance.models import AttendanceCorrectionRequest, AttendanceVerification, SessionAttendance
 from apps.attendance.qr import InvalidToken, make_token, verify_token
 from apps.audit.models import AuditLog
 from apps.scheduling.models import SessionOccurrence
@@ -161,12 +162,53 @@ class PhysicalTests(Base):
         self.assertTrue(att.early_departure)
         self.assertEqual(att.attended_minutes, 30)
 
+    def test_classroom_checkout_requires_location(self):
+        self.checkin(self.w.s1)
+        with self.assertRaises(svc.AttendanceError) as cm:
+            svc.check_out(self.w.s1, self.occ, ctx(), now=self.start + timedelta(minutes=30))
+        self.assertEqual(cm.exception.code, "no_location")
+        att = SessionAttendance.objects.get(student=self.w.s1)
+        self.assertIsNone(att.check_out_at)  # still checked in; the attempt is logged as rejected
+        self.assertTrue(AttendanceVerification.objects.filter(
+            occurrence=self.occ, student=self.w.s1, event="REJECTED", success=False).exists())
+
+    def test_classroom_checkout_rejects_imprecise_location(self):
+        self.checkin(self.w.s1)
+        with self.assertRaises(svc.AttendanceError) as cm:
+            svc.check_out(self.w.s1, self.occ, ctx(), *AT_BK, 500, now=self.start + timedelta(minutes=30))
+        self.assertEqual(cm.exception.code, "low_accuracy")
+        self.assertIsNone(SessionAttendance.objects.get(student=self.w.s1).check_out_at)
+
+    def test_classroom_checkout_outside_center_is_flagged_not_blocked(self):
+        self.checkin(self.w.s1)
+        att = svc.check_out(self.w.s1, self.occ, ctx(), *FAR, 10, now=self.start + timedelta(minutes=30))
+        self.assertIsNotNone(att.check_out_at)
+        self.assertTrue(att.is_flagged)
+        self.assertIn("Checked out from outside the center", att.flag_reasons)
+        self.assertEqual(att.attended_minutes, 30)
+
+    def test_checkout_view_requires_location(self):
+        self.checkin(self.w.s1, at=timezone.now())
+        self.client.force_login(self.w.s1.user)
+        url = reverse("attendance:physical_checkout", args=[self.occ.pk])
+        res = self.client.post(url, data={"device_id": "device-A"}, content_type="application/json")
+        self.assertFalse(res.json()["ok"])
+        self.assertIn("Location is required", res.json()["message"])
+        res = self.client.post(url, data={"device_id": "device-A", "latitude": AT_BK[0], "longitude": AT_BK[1],
+                                          "accuracy": 10}, content_type="application/json")
+        self.assertTrue(res.json()["ok"], res.json())
+
 
 class RemoteAndHybridTests(Base):
     def test_remote_without_gps(self):
         att = svc.remote_check_in(self.w.s1, self.occ, ctx(), now=self.start)
         self.assertEqual(att.mode, "REMOTE")
         self.assertEqual(att.gps_status, "NOT_REQUIRED")
+
+    def test_remote_checkout_needs_no_gps(self):
+        svc.remote_check_in(self.w.s1, self.occ, ctx(), now=self.start)
+        att = svc.check_out(self.w.s1, self.occ, ctx(), now=self.start + timedelta(minutes=10))
+        self.assertIsNotNone(att.check_out_at)
 
     def test_hybrid_physical_and_remote_students_share_one_occurrence(self):
         self.checkin(self.w.s1)
@@ -228,7 +270,7 @@ class FinalizationTests(Base):
 
     def test_partial_when_leaving_early(self):
         self.checkin(self.w.s1)
-        svc.check_out(self.w.s1, self.occ, ctx(), now=self.start + timedelta(minutes=20))
+        svc.check_out(self.w.s1, self.occ, ctx(), *AT_BK, 10, now=self.start + timedelta(minutes=20))
         svc.finalize_occurrence(self.occ.id, now=self.close())
         att = SessionAttendance.objects.get(student=self.w.s1)
         self.assertEqual(att.status, "PARTIAL")

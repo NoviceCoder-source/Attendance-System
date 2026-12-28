@@ -287,11 +287,22 @@ def check_out(student, occurrence, ctx, latitude=None, longitude=None, accuracy=
     if now > occurrence.attendance_close_at:
         raise AttendanceError("Attendance for this session is closed.", "closed")
     evidence = {}
-    if attendance.mode == AttendanceMode.PHYSICAL and latitude is not None and longitude is not None and attendance.center:
+    if attendance.mode == AttendanceMode.PHYSICAL:
+        # Classroom check-out needs a GPS fix, like check-in. Leaving the center
+        # is not rejected: it is flagged and the earlier check-out time counts,
+        # which credits fewer minutes than not checking out at all.
         center = attendance.center
-        evidence = {"latitude": round(float(latitude), 6), "longitude": round(float(longitude), 6), "accuracy_m": accuracy,
-                    "center": center}
-        if center.has_geofence:
+        evidence = {"center": center} if center else {}
+        if latitude is None or longitude is None:
+            _reject(occurrence, student, ctx, "Location is required to check out. Allow location access and retry.",
+                    "no_location", **evidence)
+        evidence.update(latitude=round(float(latitude), 6), longitude=round(float(longitude), 6), accuracy_m=accuracy)
+        max_accuracy = student.tenant.settings.gps_max_accuracy_m
+        if accuracy is not None and accuracy > max_accuracy:
+            _reject(occurrence, student, ctx,
+                    f"Your location is too imprecise ({accuracy:.0f} m). Move near a window or enable precise location and retry.",
+                    "low_accuracy", **evidence)
+        if center and center.has_geofence:
             distance = haversine_m(latitude, longitude, center.latitude, center.longitude)
             evidence["distance_m"] = round(distance, 1)
             if distance > center.geofence_radius_m + (accuracy or 0):

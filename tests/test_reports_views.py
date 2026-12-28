@@ -30,7 +30,7 @@ class CalculationTests(TestCase):
         # o1: s1 present full, both leaves after 30 min (partial)
         svc.physical_check_in(self.w.s1, self.o1, self.w.bk, *AT_BK, 10, ctx("a"), now=self.o1.start_at)
         svc.physical_check_in(self.w.both, self.o1, self.w.bk, *AT_BK, 10, ctx("b"), now=self.o1.start_at)
-        svc.check_out(self.w.both, self.o1, ctx("b"), now=self.o1.start_at + timedelta(minutes=30))
+        svc.check_out(self.w.both, self.o1, ctx("b"), *AT_BK, 10, now=self.o1.start_at + timedelta(minutes=30))
         svc.finalize_occurrence(self.o1.id, now=self.o1.attendance_close_at + timedelta(seconds=1))
         # o2: s1 absent then excused; both present
         svc.remote_check_in(self.w.both, self.o2, ctx("b"), now=self.o2.start_at)

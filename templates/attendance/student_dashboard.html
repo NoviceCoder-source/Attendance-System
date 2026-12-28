@@ -79,8 +79,12 @@ document.addEventListener("click", async function (e) {
   const btn = e.target.closest("[data-checkout]");
   if (!btn) return;
   btn.disabled = true;
-  let loc = {};
-  try { loc = await Att.locate(10000); } catch (err) { /* checkout works without location */ }
+  let loc;
+  try { loc = await Att.locate(15000); } catch (err) {
+    Att.show(document.getElementById("msg"), false, err.message + " Location is required to check out.");
+    btn.disabled = false;
+    return;
+  }
   const res = await Att.postJSON(btn.dataset.checkout, loc);
   Att.show(document.getElementById("msg"), res.ok, res.message);
   if (res.ok) setTimeout(function () { location.reload(); }, 1200); else btn.disabled = false;

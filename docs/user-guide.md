@@ -54,7 +54,7 @@ You never need to start a session, show a QR code manually or mark routine atten
 
 1. Sign in on your institute's page with your Student ID. Install it as an app via *Add to Home screen*.
 2. **In class (GPS-only institutes):** tap **📍 In class: check in here** on the session and allow location.
-   **In class (QR institutes):** tap **Scan QR** (or use the phone camera) and point it at the classroom screen. Allow location once and you're checked in. Tap **Check out** when leaving early.
+   **In class (QR institutes):** tap **Scan QR** (or use the phone camera) and point it at the classroom screen. Allow location once and you're checked in. Tap **Check out** when leaving early (location must be on: check-out needs a GPS fix; checking out from outside the center is flagged).
 3. **Remote:** tap **Join remotely → Check in remotely**, and keep the page open. Tap **I'm participating** when prompted. Unconfirmed time is not counted.
 4. **History / Corrections:** see every session, and request a correction for the last 30 days if something is wrong.
 
