@@ -31,6 +31,12 @@ class TenantFormMixin:
         super().__init__(*args, **kwargs)
         self.tenant = tenant
         self.user = user
+        # Stamp new instances now, not only in save(): model validation (e.g.
+        # User.clean requiring a tenant) runs during is_valid(), before save().
+        instance = getattr(self, "instance", None)
+        if (tenant is not None and instance is not None and instance.pk is None
+                and _has_tenant_field(type(instance)) and not instance.tenant_id):
+            instance.tenant = tenant
         center_ids = scoped_center_ids(user) if user is not None and user.is_authenticated else None
         for field in self.fields.values():
             queryset = getattr(field, "queryset", None)
