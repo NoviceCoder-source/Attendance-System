@@ -11,6 +11,7 @@ from django.core import signing
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, serializers, status
+from rest_framework.authtoken.serializers import AuthTokenSerializer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.response import Response
@@ -45,8 +46,17 @@ class AuthThrottle(AnonRateThrottle):
     scope = "auth"
 
 
+class TokenSerializer(AuthTokenSerializer):
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs["user"].must_change_password:
+            raise serializers.ValidationError("Change your temporary password in the app first.", code="authorization")
+        return attrs
+
+
 class TokenView(ObtainAuthToken):
     throttle_classes = [AuthThrottle]
+    serializer_class = TokenSerializer
 
 
 class OccurrenceSerializer(serializers.ModelSerializer):

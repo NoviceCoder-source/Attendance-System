@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from apps.accounts.models import User
-from apps.common.forms import DateInput, TenantFormMixin, TimeInput
+from apps.common.forms import DateInput, NewPasswordInput, TenantFormMixin, TimeInput
 from apps.common.roles import Roles
 
 from .models import Batch, BatchEnrollment, Course, Student
@@ -56,8 +56,9 @@ class StudentForm(TenantFormMixin, forms.ModelForm):
     batches = forms.ModelMultipleChoiceField(queryset=Batch.objects.filter(is_active=True), required=False,
                                              widget=forms.CheckboxSelectMultiple,
                                              help_text="New students are enrolled in these batches.")
-    password = forms.CharField(required=False, widget=forms.PasswordInput,
-                               help_text="Leave blank to generate one (shown once after saving).")
+    password = forms.CharField(required=False, widget=NewPasswordInput,
+                               help_text="Leave blank to generate one (shown once after saving). "
+                                         "The student must change it at first sign-in.")
 
     class Meta:
         model = Student
@@ -71,6 +72,8 @@ class StudentForm(TenantFormMixin, forms.ModelForm):
         self.fields["course"].queryset = courses.filter(Q(is_active=True) | Q(pk=self.instance.course_id))
         if self.instance.pk:
             del self.fields["batches"]
+            self.fields["password"].help_text = ("Leave blank to keep the current password. If you set one, "
+                                                 "the student must change it at the next sign-in.")
         self.generated_password = None
 
     def clean_student_code(self):
@@ -91,6 +94,7 @@ class StudentForm(TenantFormMixin, forms.ModelForm):
         user.first_name, user.last_name, user.email = first, last, student.email
         if password:
             user.set_password(password)
+            user.must_change_password = True
         user.save()
         student.user = user
         student.save()

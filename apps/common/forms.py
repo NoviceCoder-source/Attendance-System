@@ -60,6 +60,13 @@ class TenantFormMixin:
         return instance
 
 
+class NewPasswordInput(forms.PasswordInput):
+    """For setting someone's password: asks the browser not to fill in the user's own saved one."""
+
+    def __init__(self, attrs=None, **kwargs):
+        super().__init__(attrs={"autocomplete": "new-password", **(attrs or {})}, **kwargs)
+
+
 class DateInput(forms.DateInput):
     input_type = "date"
 

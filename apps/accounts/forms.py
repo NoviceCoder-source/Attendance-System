@@ -1,8 +1,8 @@
 from django import forms
 from django.contrib.auth import password_validation
-from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 
-from apps.common.forms import TenantFormMixin, bootstrapify
+from apps.common.forms import NewPasswordInput, TenantFormMixin, bootstrapify
 from apps.common.roles import Roles
 
 from .models import TrainerProfile, User
@@ -18,9 +18,28 @@ class LoginForm(AuthenticationForm):
         bootstrapify(self)
 
 
+class OwnPasswordChangeForm(PasswordChangeForm):
+    """Change your own password; also ends a temporary password's life."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        bootstrapify(self)
+
+    def clean(self):
+        data = super().clean()
+        new = data.get("new_password1")
+        if new and new == data.get("old_password"):
+            self.add_error("new_password1", "Choose a password different from the current one.")
+        return data
+
+    def save(self, commit=True):
+        self.user.must_change_password = False
+        return super().save(commit)
+
+
 class StaffUserForm(TenantFormMixin, forms.ModelForm):
     role = forms.ChoiceField(choices=STAFF_ROLES)
-    password = forms.CharField(widget=forms.PasswordInput, required=False,
+    password = forms.CharField(widget=NewPasswordInput, required=False,
                                help_text="Required for new users. Leave blank to keep the current password.")
     specialization = forms.CharField(required=False, help_text="Trainers only.")
 

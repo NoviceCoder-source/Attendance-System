@@ -1,5 +1,7 @@
 from django.conf import settings
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect
+from django.urls import reverse
 
 
 class FrameAncestorsMiddleware:
@@ -22,6 +24,27 @@ class FrameAncestorsMiddleware:
             response.setdefault("X-Frame-Options", "SAMEORIGIN")
             response.setdefault("Content-Security-Policy", "frame-ancestors 'self'")
         return response
+
+
+class TemporaryPasswordMiddleware:
+    """Until a temporary password is replaced, allow only the change-password and logout pages."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = request.user
+        if user.is_authenticated and user.must_change_password and not self._allowed(request.path):
+            if request.path.startswith("/api/"):
+                return JsonResponse({"detail": "Change your temporary password in the app first."}, status=403)
+            return redirect("accounts:password_change")
+        return self.get_response(request)
+
+    @staticmethod
+    def _allowed(path):
+        if path in {reverse(n) for n in ("accounts:password_change", "accounts:logout", "manifest", "service_worker", "healthz")}:
+            return True
+        return path.startswith((settings.STATIC_URL, settings.MEDIA_URL))
 
 
 class ApiCorsMiddleware:

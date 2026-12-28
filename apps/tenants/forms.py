@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import password_validation
 
 from apps.accounts.models import User
-from apps.common.forms import TenantFormMixin, TimeInput, bootstrapify
+from apps.common.forms import NewPasswordInput, TenantFormMixin, TimeInput, bootstrapify
 from apps.common.roles import Roles
 
 from .models import Center, Tenant, TenantSettings
@@ -41,7 +41,7 @@ class TenantForm(BrandingForm):
 class TenantCreateForm(TenantForm):
     admin_username = forms.CharField(max_length=150)
     admin_email = forms.EmailField(required=False)
-    admin_password = forms.CharField(widget=forms.PasswordInput)
+    admin_password = forms.CharField(widget=NewPasswordInput)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

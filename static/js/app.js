@@ -54,6 +54,28 @@
     el.hidden = false;
   }
 
+  /* Every password field gets a View button. Fields are hidden again before the form is sent. */
+  function addPasswordToggles() {
+    document.querySelectorAll("input[type=password]").forEach(function (input) {
+      const group = document.createElement("div");
+      group.className = "input-group";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-outline-secondary";
+      input.parentNode.insertBefore(group, input);
+      group.append(input, btn);
+      function set(visible) {
+        input.type = visible ? "text" : "password";
+        btn.textContent = visible ? "Hide" : "View";
+        btn.setAttribute("aria-label", visible ? "Hide password" : "View password");
+      }
+      set(false);
+      btn.addEventListener("click", function () { set(input.type === "password"); });
+      if (input.form) input.form.addEventListener("submit", function () { set(false); });
+    });
+  }
+  addPasswordToggles(); // the script is deferred, so the page is already parsed
+
   window.Att = { deviceId: deviceId, postJSON: postJSON, locate: locate, show: show };
 
   if ("serviceWorker" in navigator) {

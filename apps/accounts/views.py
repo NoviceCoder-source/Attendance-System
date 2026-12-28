@@ -10,7 +10,7 @@ from apps.common.ratelimit import client_ip, is_limited
 from apps.common.roles import Roles
 from apps.tenants.models import Tenant
 
-from .forms import LoginForm, StaffUserForm
+from .forms import LoginForm, OwnPasswordChangeForm, StaffUserForm
 from .models import User
 
 
@@ -34,14 +34,8 @@ def tenant_login(request, slug):
 
 class PasswordChangeView(auth_views.PasswordChangeView):
     template_name = "common/form.html"
+    form_class = OwnPasswordChangeForm
     success_url = "/"
-
-    def get_form(self, form_class=None):
-        form = super().get_form(form_class)
-        from apps.common.forms import bootstrapify
-
-        bootstrapify(form)
-        return form
 
     def form_valid(self, form):
         messages.success(self.request, "Password changed.")
@@ -50,6 +44,10 @@ class PasswordChangeView(auth_views.PasswordChangeView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["title"] = "Change password"
+        if self.request.user.must_change_password:
+            ctx["title"] = "Choose your own password"
+            ctx["intro"] = ("You signed in with a temporary password. Enter it once more as the old password, "
+                            "then choose a new one that only you know.")
         return ctx
 
 

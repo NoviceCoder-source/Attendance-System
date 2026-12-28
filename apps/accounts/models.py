@@ -15,6 +15,8 @@ class User(AbstractUser):
         "tenants.Tenant", null=True, blank=True, on_delete=models.CASCADE, related_name="users"
     )
     role = models.CharField(max_length=20, choices=Roles.CHOICES, default=Roles.STUDENT, db_index=True)
+    must_change_password = models.BooleanField(
+        default=False, help_text="Signed in with a temporary password: must choose a new one before using the app.")
     phone = models.CharField(max_length=30, blank=True)
     centers = models.ManyToManyField(
         "tenants.Center", blank=True, related_name="staff",

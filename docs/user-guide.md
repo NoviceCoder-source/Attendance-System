@@ -26,7 +26,7 @@
 
 ## Center Manager / Coordinator
 
-- **Students:** register students (a temporary password is shown once) or import a CSV (the import page lists the columns). Enrol students, transfer them between batches, end enrolments, and approve or revoke devices.
+- **Students:** register students (a temporary password is shown once; the student must replace it at first sign-in) or import a CSV (the import page lists the columns). Enrol students, transfer them between batches, end enrolments, and approve or revoke devices.
 - **Courses and batches:** each student has one course. A batch has no course of its own, so it can mix students of different courses; course reports follow the student.
 - **Centers:** set the GPS point and radius for each center. The center page also has the **Classroom QR display** link.
 - **Sessions → New session:**
@@ -53,7 +53,7 @@ You never need to start a session, show a QR code manually or mark routine atten
 
 ## Student
 
-1. Sign in on your institute's page with your Student ID. Install it as an app via *Add to Home screen*.
+1. Sign in on your institute's page with your Student ID. The first time, you are asked to replace your temporary password. Install it as an app via *Add to Home screen*.
 2. **In class (GPS-only institutes):** tap **📍 In class: check in here** on the session and allow location.
    **In class (QR institutes):** tap **Scan QR** (or use the phone camera) and point it at the classroom screen. Allow location once and you're checked in. Tap **Check out** when leaving early (location must be on: check-out needs a GPS fix; checking out from outside the center is flagged).
 3. **Remote:** tap **Join remotely → Check in remotely**, and keep the page open. Tap **I'm participating** when prompted. Unconfirmed time is not counted.
